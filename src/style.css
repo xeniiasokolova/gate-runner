@@ -14,26 +14,34 @@ canvas {
   -webkit-user-select: none;
 }
 
-/* The elements below lie above the canvas and stick to the screen corners. */
-#logo,
-#sound,
-#play {
+/*
+ * The elements below lie above the canvas and stick to the screen corners.
+ * --controls-top and --controls-bottom come from tools/networks.mjs.
+ */
+#brand,
+#sound {
   --gap: 12px;
   position: fixed;
+  left: calc(var(--gap) + env(safe-area-inset-left));
   z-index: 2;
 }
 
-#logo {
-  top: calc(var(--gap) + env(safe-area-inset-top));
-  left: calc(var(--gap) + env(safe-area-inset-left));
-  width: clamp(96px, 26vmin, 170px);
+/* The logo with the "play now" button of the same width under it. */
+#brand {
+  --width: clamp(104px, 27vmin, 170px);
+  top: calc(var(--gap) + var(--controls-top, 0px) + env(safe-area-inset-top));
+  width: var(--width);
   /* Taps go through the logo to the game. */
   pointer-events: none;
 }
 
+#logo {
+  display: block;
+  width: 100%;
+}
+
 #sound,
 #play {
-  bottom: calc(var(--gap) + env(safe-area-inset-bottom));
   border: 0;
   color: #fff;
   cursor: pointer;
@@ -42,7 +50,7 @@ canvas {
 }
 
 #sound {
-  left: calc(var(--gap) + env(safe-area-inset-left));
+  bottom: calc(var(--gap) + var(--controls-bottom, 0px) + env(safe-area-inset-bottom));
   width: 44px;
   height: 44px;
   padding: 6px;
@@ -61,18 +69,22 @@ canvas {
 }
 
 #play {
-  right: calc(var(--gap) + env(safe-area-inset-right));
-  padding: 12px 18px;
-  border-radius: 14px;
+  width: 100%;
+  height: max(40px, calc(var(--width) * 0.34));
+  margin-top: 8px;
+  padding: 0;
+  border-radius: 12px;
   background: var(--cta);
   box-shadow: 0 4px 0 var(--cta-edge);
-  font-size: 17px;
+  font-size: calc(var(--width) * 0.145);
   font-weight: 900;
+  white-space: nowrap;
   text-shadow: 0 1px 2px rgb(16 22 46 / 0.6);
+  pointer-events: auto;
   animation: pulse 1.3s ease-in-out infinite;
 }
 
-/* An invisible layer over the whole screen, only the corner buttons are above it. */
+/* An invisible layer over the whole screen, only the buttons are above it. */
 #misclick {
   position: fixed;
   inset: 0;

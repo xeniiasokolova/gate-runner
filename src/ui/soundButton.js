@@ -1,8 +1,8 @@
 import { sound } from '../core/sound';
 
-const SPEAKER = '<path d="M4 9v6h4l5 4V5L8 9H4z" fill="currentColor"/>';
-const WAVES = '<path d="M16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"/>';
-const CROSS = '<path d="M16.5 9.5l5 5M21.5 9.5l-5 5"/>';
+const SPEAKER = '<path d="M4 9v6h4l5 4V5L8 9H4z" fill="currentColor"></path>';
+const WAVES = '<path d="M16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"></path>';
+const CROSS = '<path d="M16.5 9.5l5 5M21.5 9.5l-5 5"></path>';
 
 /**
  * The button is an HTML element above the canvas,

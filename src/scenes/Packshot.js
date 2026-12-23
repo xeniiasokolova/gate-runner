@@ -1,8 +1,8 @@
+import { network } from '#network';
 import { Container, Graphics, Rectangle, Sprite } from 'pixi.js';
 import { settings } from '../settings';
 import { createLabel } from '../ui/label';
 import { sound } from '../core/sound';
-import { openStore } from '../core/store';
 
 const FADE_TIME = 0.35;
 const LOGO_WIDTH = 500;
@@ -36,11 +36,11 @@ export class Packshot {
       .roundRect(-width / 2, -height / 2, width, height, 36)
       .fill(colors.ctaButton);
     this.button.addChild(shape, createLabel(texts.cta, 64));
-    this.button.position.set(centerX, 800);
-    this.makeTappable(this.button, openStore);
+    this.button.position.set(centerX, 900);
+    this.makeTappable(this.button, () => network.openStore());
 
     const replay = createLabel(texts.replay, 46);
-    replay.position.set(centerX, 970);
+    replay.position.set(centerX, 1070);
     // A larger touch area than the text itself.
     replay.hitArea = new Rectangle(-160, -55, 320, 110);
     this.makeTappable(replay, onReplay);

@@ -1,3 +1,4 @@
+import { network } from '#network';
 import { Application, Container } from 'pixi.js';
 import { settings } from './settings';
 import { GameScene } from './scenes/GameScene';
@@ -6,7 +7,6 @@ import { setupDrag } from './core/drag';
 import { setupLayout } from './core/layout';
 import { sound } from './core/sound';
 import { loadSprites } from './core/sprites';
-import { openStore } from './core/store';
 import { version } from './core/version';
 import { Hud } from './ui/Hud';
 import { MisclickLayer } from './ui/MisclickLayer';
@@ -16,15 +16,21 @@ async function start() {
   if (!host) throw new Error('#app element is missing');
 
   const app = new Application();
-  await app.init({
-    // Follow the container, not the window, so the game also fits an iframe.
-    resizeTo: host,
-    background: settings.colors.sky,
-    preference: 'webgl',
-    antialias: true,
-    autoDensity: true,
-    resolution: Math.min(window.devicePixelRatio, settings.maxPixelRatio),
-  });
+  try {
+    await app.init({
+      // Follow the container, not the window, so the game also fits an iframe.
+      resizeTo: host,
+      background: settings.colors.sky,
+      preference: 'webgl',
+      antialias: true,
+      autoDensity: true,
+      resolution: Math.min(window.devicePixelRatio, settings.maxPixelRatio),
+    });
+  } catch {
+    // Without WebGL there is no game, but the ad still shows the logo and the button.
+    new Hud(() => network.openStore()).showGame();
+    return;
+  }
   host.appendChild(app.canvas);
 
   const root = new Container();
@@ -40,22 +46,26 @@ async function start() {
   const hud = new Hud(() => {
     // After the game this button works the same way as a tap on the layer.
     if (misclick.active) misclick.tap();
-    else openStore();
+    else network.openStore();
   });
 
   const showPackshot = (result) => {
-    packshot = new Packshot(result, sprites.logo, newGame);
+    packshot = new Packshot(result, sprites.logo, () => {
+      network.gameRetry();
+      newGame();
+    });
     root.addChild(packshot.view);
-    hud.setGameMode(false);
+    hud.showPackshot();
   };
 
   const endGame = (result) => {
+    network.gameEnd();
     if (!version.misclickLayer) {
       showPackshot(result);
       return;
     }
     misclick.show(() => {
-      openStore();
+      network.openStore();
       // The player is in the store now and sees the packshot after coming back.
       showPackshot(result);
     });
@@ -67,14 +77,18 @@ async function start() {
     packshot = null;
     game = new GameScene(sprites, endGame);
     root.addChild(game.view);
-    hud.setGameMode(true);
+    hud.showStart();
     // Lets the browser console inspect the game, removed from the final build.
     if (import.meta.env.DEV) Object.assign(window, { game });
   };
   newGame();
 
   setupDrag(app.canvas, root, {
-    onPress: () => game.start(),
+    onPress: () => {
+      if (game.state !== 'ready') return;
+      game.start();
+      hud.showGame();
+    },
     onDrag: (deltaX) => game.drag(deltaX),
   });
 
@@ -89,11 +103,18 @@ async function start() {
     packshot?.update(dt);
   });
 
-  document.addEventListener('visibilitychange', () => {
-    sound.setPaused(document.hidden);
-    if (document.hidden) app.ticker.stop();
+  const updatePause = () => {
+    const paused = document.hidden || !network.isVisible();
+    sound.setPaused(paused);
+    if (paused) app.ticker.stop();
     else app.ticker.start();
-  });
+  };
+  document.addEventListener('visibilitychange', updatePause);
+  network.onVisibilityChange(updatePause);
+  updatePause();
+
+  network.gameReady();
 }
 
-void start();
+document.body.style.background = settings.colors.sky;
+network.whenReady(() => void start());

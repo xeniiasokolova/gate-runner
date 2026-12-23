@@ -21,10 +21,19 @@ const squads = [
   { z: 12300, count: 15 },
 ];
 
+// Where the "play now" buttons lead. AppLovin and Unity take the link for the phone,
+// the other ad networks know the app from the ad account.
+export const storeUrls = {
+  web: 'https://github.com/xeniiasokolova/gate-runner',
+  // Replace with the App Store and Google Play pages of the promoted game.
+  ios: 'https://github.com/xeniiasokolova/gate-runner',
+  android: 'https://github.com/xeniiasokolova/gate-runner',
+};
+
 // Everything that can change between skins or during balancing lives here.
 export const settings = {
-  // The version for "npm run dev": 'packshot' or 'misclick', see versions.js.
-  version: 'packshot',
+  // The version for "npm run dev": 1 - packshot, 2 - misclick, see versions.js.
+  version: 1,
 
   // Logical game area. All screen coordinates in the game use these units.
   design: { width: 720, height: 1280 },
@@ -145,9 +154,6 @@ export const settings = {
 
   // Distance from the boss to the castle.
   castleOffset: 550,
-
-  // Where the "play now" buttons lead.
-  storeUrl: 'https://github.com/xeniiasokolova/gate-runner',
 
   gateHeight: 210,
   obstacles,

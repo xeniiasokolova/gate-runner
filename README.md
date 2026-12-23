@@ -6,7 +6,8 @@ A playable ad in the crowd runner genre. Lead a squad of knights to the castle, 
 
 ## Highlights
 
-- **One HTML file, 1.75 MB.** Code, graphics and sound are embedded, and the game makes no network requests while it runs.
+- **One HTML file, 1.7 MB.** Code, graphics and sound are embedded, and the game makes no network requests while it runs.
+- **Builds for nine ad networks** with one command, from AppLovin and Unity to Google and TikTok.
 - **About 30 seconds** from the first touch to the packshot with a call to action.
 - **Any screen.** Portrait and landscape, touch and mouse, full page or inside an iframe.
 - **Easy to reskin.** Balance, colors, texts and volume live in [src/settings.js](src/settings.js).
@@ -29,7 +30,8 @@ Requires Node.js 22.12 or newer.
 npm install
 npm run dev             # local server
 npm run dev -- --host   # also opens on a phone in the same Wi-Fi network
-npm run build           # every version, a single HTML file each
+npm run build           # every version for every ad network
+npm run build -- unity  # only the listed networks
 ```
 
 The atlases are already in the repository. To render them again after changing a model, run `npm run sprites`. It downloads the source models and needs Google Chrome.
@@ -38,12 +40,35 @@ The atlases are already in the repository. To render them again after changing a
 
 The same game is built with two endings:
 
-| Version | After the game | File |
+| Id | Version | After the game |
 |---|---|---|
-| `packshot` | The packshot appears by itself | `dist/packshot/index.html` |
-| `misclick` | A tap anywhere opens the store, the packshot is shown on return | `dist/misclick/index.html` |
+| 1 | `packshot` | The packshot appears by itself |
+| 2 | `misclick` | A tap anywhere opens the store, the packshot is shown on return |
 
-Versions and their settings are listed in [src/versions.js](src/versions.js), and `npm run build` builds all of them. The version for `npm run dev` is chosen in [src/settings.js](src/settings.js).
+Versions and their settings are listed in [src/versions.js](src/versions.js), and `npm run build` builds all of them. The version for `npm run dev` is chosen by id in [src/settings.js](src/settings.js).
+
+## Ad networks
+
+The result is saved to `dist/<version>/<network>/`.
+
+| Network | Package | Store call |
+|---|---|---|
+| `web` | `index.html` | A new tab, for the portfolio page |
+| `applovin` | `index.html` | `mraid.open(url)` |
+| `unity` | `index.html` | `mraid.open(url)` |
+| `facebook` | `index.html`, up to 2 MB | `FbPlayableAd.onCTAClick()` |
+| `moloco` | `index.html` | `FbPlayableAd.onCTAClick()` |
+| `google` | ZIP | `ExitApi.exit()` |
+| `liftoff` | `index.html` | `Liftoff.open()` or `mraid.open()` |
+| `vungle` | `ad.html` | `download` message to the parent page |
+| `mintegral` | ZIP, the folder and the file share its name | `install()` |
+| `tiktok` | ZIP with `config.json` | `openAppStore()` |
+
+- The calls of each network live in [src/networks](src/networks), and a build contains only the ones it needs.
+- Package formats, size limits and page tags are listed in [tools/networks.mjs](tools/networks.mjs). The build stops if a file is too large or contains something the network rejects.
+- The game waits until the ad is visible, pauses with the sound when it is covered, and never opens the store on the first tap.
+- Unity gets only the `packshot` version, because it allows the store to open only from a visible button.
+- Store links for AppLovin and Unity are set in `storeUrls` in [src/settings.js](src/settings.js). The other networks take the link from the ad account.
 
 ## Project structure
 
@@ -57,15 +82,14 @@ src/
   main.js      entry point
   settings.js  current version, balance, colors, texts, volume
   versions.js  versions of the playable and their settings
-  core/        screen layout, input, sound, sprite loading, store link, version
+  core/        screen layout, input, sound, sprite loading, version
+  networks/    calls of each ad network
   scenes/      game and packshot
   entities/    crowd, gates, enemies, castle, effects
-  ui/          corner buttons, logo, misclick layer, text labels
+  ui/          logo, buttons, misclick layer, text labels
   utils/       perspective and formation math
-tools/         developer scripts: build of all versions, sprite rendering
+tools/         developer scripts: builds for ad networks, sprite rendering
 ```
-
-To adapt the build for an ad network, replace the call in [src/core/store.js](src/core/store.js) with the one the network requires.
 
 ## Credits
 
