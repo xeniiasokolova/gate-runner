@@ -22,7 +22,10 @@ const squads = [
 ];
 
 // Everything that can change between skins or during balancing lives here.
-export const config = {
+export const settings = {
+  // The version for "npm run dev": 'packshot' or 'misclick', see versions.js.
+  version: 'packshot',
+
   // Logical game area. All screen coordinates in the game use these units.
   design: { width: 720, height: 1280 },
 
@@ -143,14 +146,12 @@ export const config = {
   // Distance from the boss to the castle.
   castleOffset: 550,
 
-  endCard: {
-    // Seconds between the end of the game and the end card.
-    delayWin: 2.2,
-    delayLose: 1,
-    storeUrl: 'https://github.com/xeniiasokolova/gate-runner',
-  },
+  // Where the "play now" buttons lead.
+  storeUrl: 'https://github.com/xeniiasokolova/gate-runner',
 
   gateHeight: 210,
   obstacles,
   obstacleDepth: 50,
+  // How quickly the moving log slides from side to side.
+  obstacleMoveSpeed: 2.3,
 };

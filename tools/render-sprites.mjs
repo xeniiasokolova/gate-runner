@@ -25,12 +25,12 @@ try {
   await page.goto(`${HOST}/tools/stage.html`);
   await page.waitForFunction(() => window.atlasNames);
 
-  mkdirSync(new URL('assets/', ROOT), { recursive: true });
+  mkdirSync(new URL('assets/sprites/', ROOT), { recursive: true });
   for (const name of await page.evaluate(() => window.atlasNames)) {
     const { image, json } = await page.evaluate((n) => window.buildAtlas(n), name);
     const bytes = Buffer.from(image, 'base64');
-    writeFileSync(new URL(`assets/${name}.webp`, ROOT), bytes);
-    writeFileSync(new URL(`assets/${name}.json`, ROOT), JSON.stringify(json));
+    writeFileSync(new URL(`assets/sprites/${name}.webp`, ROOT), bytes);
+    writeFileSync(new URL(`assets/sprites/${name}.json`, ROOT), JSON.stringify(json));
     const { w, h } = json.meta.size;
     console.log(`${name}: ${Object.keys(json.frames).length} frames, ${w}x${h}, ${Math.round(bytes.length / 1024)} KB`);
   }

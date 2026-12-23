@@ -1,15 +1,16 @@
 import { Graphics, Spritesheet, Texture } from 'pixi.js';
-import sceneryData from '../../assets/scenery.json';
-import sceneryImage from '../../assets/scenery.webp';
-import unitsData from '../../assets/units.json';
-import unitsImage from '../../assets/units.webp';
-import { createEffectTextures } from '../entities/Effects';
+import logoImage from '../../assets/images/logo.webp';
+import sceneryData from '../../assets/sprites/scenery.json';
+import sceneryImage from '../../assets/sprites/scenery.webp';
+import unitsData from '../../assets/sprites/units.json';
+import unitsImage from '../../assets/sprites/units.webp';
 
 /** Both atlases are created by "npm run sprites" and embedded into the build. */
 export async function loadSprites(renderer) {
-  const [units, scenery] = await Promise.all([
+  const [units, scenery, logo] = await Promise.all([
     loadAtlas(unitsImage, unitsData),
     loadAtlas(sceneryImage, sceneryData),
+    loadTexture(logoImage),
   ]);
   const u = units.animations;
   const s = scenery.animations;
@@ -35,6 +36,7 @@ export async function loadSprites(renderer) {
     castle: scenery.textures.castle,
     trees: [scenery.textures.treeA, scenery.textures.treeB],
     obstacle: scenery.textures.obstacle,
+    logo,
     shadow: createShadow(renderer),
     effects: createEffectTextures(renderer),
   };
@@ -45,11 +47,15 @@ export function loopFrame(frames, time, fps, offset = 0) {
   return frames[Math.floor(time * fps + offset * frames.length) % frames.length];
 }
 
-async function loadAtlas(url, data) {
+async function loadTexture(url) {
   const image = new Image();
   image.src = url;
   await image.decode();
-  const sheet = new Spritesheet(Texture.from(image), data);
+  return Texture.from(image);
+}
+
+async function loadAtlas(url, data) {
+  const sheet = new Spritesheet(await loadTexture(url), data);
   await sheet.parse();
   return sheet;
 }
@@ -59,4 +65,22 @@ function createShadow(renderer) {
   const texture = renderer.generateTexture({ target: graphics, resolution: 1, antialias: true });
   graphics.destroy();
   return texture;
+}
+
+function createEffectTextures(renderer) {
+  const render = (graphics) => {
+    const texture = renderer.generateTexture({ target: graphics, resolution: 2, antialias: true });
+    graphics.destroy();
+    return texture;
+  };
+  // Several faint circles on top of each other give a soft edge.
+  const puff = new Graphics();
+  for (let radius = 10; radius >= 2; radius -= 1) {
+    puff.ellipse(0, 0, radius, radius * 0.6).fill({ color: '#ffffff', alpha: 0.09 });
+  }
+  return {
+    puff: render(puff),
+    circle: render(new Graphics().circle(0, 0, 10).fill('#ffffff')),
+    paper: render(new Graphics().rect(0, 0, 16, 10).fill('#ffffff')),
+  };
 }

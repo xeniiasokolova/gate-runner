@@ -1,15 +1,17 @@
 import { Container } from 'pixi.js';
-import { config } from '../config';
+import { settings } from '../settings';
 import { Boss } from '../entities/Boss';
 import { Castle } from '../entities/Castle';
 import { Crowd } from '../entities/Crowd';
 import { Effects } from '../entities/Effects';
 import { applyEffect, effectText, GatePair, isBad } from '../entities/GatePair';
 import { Obstacle } from '../entities/Obstacle';
-import { Road, Trees } from '../entities/Road';
+import { Road } from '../entities/Road';
+import { Trees } from '../entities/Trees';
 import { Squad } from '../entities/Squad';
-import { createLabel } from '../utils/label';
-import { sound } from '../utils/sound';
+import { createLabel } from '../ui/label';
+import { sound } from '../core/sound';
+import { version } from '../core/version';
 
 const CROWD_ACTIONS = {
   ready: 'idle',
@@ -26,8 +28,8 @@ export class GameScene {
   travelled = 0;
 
   road = new Road();
-  gates = config.gates.map((data) => new GatePair(data));
-  hint = createLabel(config.texts.hint, 64);
+  gates = settings.gates.map((data) => new GatePair(data));
+  hint = createLabel(settings.texts.hint, 64);
   time = 0;
   endTimer = 0;
 
@@ -54,14 +56,14 @@ export class GameScene {
     this.trees = new Trees(sprites, layers);
     this.castle = new Castle(sprites, layers);
     layers.world.addChild(...this.gates.map((gate) => gate.view));
-    this.obstacles = config.obstacles.map(
+    this.obstacles = settings.obstacles.map(
       (data) => new Obstacle(data, sprites.obstacle, layers.world),
     );
-    this.squads = config.squads.map((data) => new Squad(data, sprites, layers));
+    this.squads = settings.squads.map((data) => new Squad(data, sprites, layers));
     this.boss = new Boss(sprites, layers);
     this.crowd = new Crowd(sprites, layers);
 
-    this.hint.position.set(config.design.width / 2, config.camera.crowdY + 130);
+    this.hint.position.set(settings.design.width / 2, settings.camera.crowdY + 130);
     layers.overlay.addChild(this.hint);
     this.update(0);
   }
@@ -74,18 +76,18 @@ export class GameScene {
   }
 
   drag(deltaX) {
-    if (this.state === 'running') this.crowd.move(deltaX * config.input.sensitivity);
+    if (this.state === 'running') this.crowd.move(deltaX * settings.input.sensitivity);
   }
 
   update(dt) {
     this.time += dt;
-    const distance = this.state === 'running' ? config.run.speed * dt : 0;
+    const distance = this.state === 'running' ? settings.run.speed * dt : 0;
     this.travelled += distance;
 
     this.road.update(this.travelled);
     this.trees.update(distance);
     this.castle.update(dt, distance);
-    for (const obstacle of this.obstacles) obstacle.update(this.travelled);
+    for (const obstacle of this.obstacles) obstacle.update(this.travelled, dt);
     for (const squad of this.squads) squad.update(dt, distance);
     this.boss.update(dt, distance);
     this.crowd.update(dt, CROWD_ACTIONS[this.state], distance);
@@ -97,7 +99,7 @@ export class GameScene {
     const { x, y } = this.effects.shakeOffset;
     this.view.position.set(x, y);
 
-    this.hint.x = config.design.width / 2 + Math.sin(this.time * 4) * 40;
+    this.hint.x = settings.design.width / 2 + Math.sin(this.time * 4) * 40;
   }
 
   updateState(dt) {
@@ -146,7 +148,7 @@ export class GameScene {
     this.crowd.applyGate(applyEffect(this.crowd.count, effect));
 
     const bad = isBad(effect);
-    const { gateBad, gateGood, text } = config.colors;
+    const { gateBad, gateGood, text } = settings.colors;
     const color = bad ? gateBad : gateGood;
     this.effects.popup(effectText(effect), this.crowd.x, 0, 330, color, 120);
     this.effects.burst(this.crowd.x, 0, 90, {
@@ -156,7 +158,7 @@ export class GameScene {
       size: 1.2,
       life: 0.5,
     });
-    if (bad) this.effects.shake(config.shake.badGate);
+    if (bad) this.effects.shake(settings.shake.badGate);
     sound.play(bad ? 'gateBad' : 'gateGood');
   }
 
@@ -164,8 +166,8 @@ export class GameScene {
     this.state = result;
     sound.stopMusic();
     sound.play(result);
-    if (result === 'win') this.effects.confetti(config.endCard.delayWin);
-    this.endTimer = result === 'win' ? config.endCard.delayWin : config.endCard.delayLose;
+    if (result === 'win') this.effects.confetti(version.delayWin);
+    this.endTimer = result === 'win' ? version.delayWin : version.delayLose;
   }
 
   waitForEnd(dt, result) {

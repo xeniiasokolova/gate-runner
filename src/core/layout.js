@@ -1,8 +1,8 @@
-import { config } from '../config';
+import { settings } from '../settings';
 
 /** Fits the logical area into the screen, keeps proportions and centers it. */
 export function setupLayout(app, root) {
-  const { width, height } = config.design;
+  const { width, height } = settings.design;
 
   const layout = () => {
     const scale = Math.min(app.screen.width / width, app.screen.height / height);

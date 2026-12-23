@@ -1,6 +1,6 @@
 import { Container, FillGradient, Graphics } from 'pixi.js';
-import { config } from '../config';
-import { createLabel } from '../utils/label';
+import { settings } from '../settings';
+import { createLabel } from '../ui/label';
 import { scaleAt, screenX, screenY } from '../utils/perspective';
 
 const POST_WIDTH = 26;
@@ -39,7 +39,7 @@ export class GatePair {
 
   update(travelled, dt) {
     const z = this.data.z - travelled;
-    this.view.visible = z < config.camera.drawDistance && this.view.alpha > 0;
+    this.view.visible = z < settings.camera.drawDistance && this.view.alpha > 0;
     if (!this.view.visible) return;
     if (this.passed) this.view.alpha = Math.max(0, this.view.alpha - dt * 5);
     // The chosen panel swells up while it fades out.
@@ -54,7 +54,7 @@ export class GatePair {
   }
 
   createPanel(effect, side) {
-    const { colors, gateHeight: height, road } = config;
+    const { colors, gateHeight: height, road } = settings;
     const color = isBad(effect) ? colors.gateBad : colors.gateGood;
     const width = road.halfWidth - POST_WIDTH;
 
@@ -84,7 +84,7 @@ export class GatePair {
   }
 
   createPosts() {
-    const { colors, gateHeight: height, road } = config;
+    const { colors, gateHeight: height, road } = settings;
     const posts = new Graphics();
     for (const x of [-road.halfWidth, 0, road.halfWidth]) {
       posts

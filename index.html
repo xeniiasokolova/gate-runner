@@ -6,13 +6,14 @@
     <!-- An empty icon prevents an extra request to the server. -->
     <link rel="icon" href="data:," />
     <title>Gate Runner</title>
-    <style>
-      html, body, #app { width: 100%; height: 100%; margin: 0; overflow: hidden; }
-      canvas { display: block; touch-action: none; user-select: none; -webkit-user-select: none; }
-    </style>
+    <link rel="stylesheet" href="/src/style.css" />
   </head>
   <body>
     <div id="app"></div>
+    <div id="misclick" hidden></div>
+    <img id="logo" alt="" />
+    <button id="sound" type="button"></button>
+    <button id="play" type="button"></button>
     <script type="module" src="/src/main.js"></script>
   </body>
 </html>

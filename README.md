@@ -6,10 +6,10 @@ A playable ad in the crowd runner genre. Lead a squad of knights to the castle, 
 
 ## Highlights
 
-- **One HTML file, 1.7 MB.** Code, graphics and sound are embedded, and the game makes no network requests while it runs.
-- **About 30 seconds** from the first touch to the end card with a call to action.
+- **One HTML file, 1.75 MB.** Code, graphics and sound are embedded, and the game makes no network requests while it runs.
+- **About 30 seconds** from the first touch to the packshot with a call to action.
 - **Any screen.** Portrait and landscape, touch and mouse, full page or inside an iframe.
-- **Easy to reskin.** Balance, colors, texts and volume live in [src/config.js](src/config.js).
+- **Easy to reskin.** Balance, colors, texts and volume live in [src/settings.js](src/settings.js).
 
 Built with PixiJS 8, JavaScript, Vite and the Web Audio API.
 
@@ -29,26 +29,44 @@ Requires Node.js 22.12 or newer.
 npm install
 npm run dev             # local server
 npm run dev -- --host   # also opens on a phone in the same Wi-Fi network
-npm run build           # single HTML file in dist/
+npm run build           # every version, a single HTML file each
 ```
 
 The atlases are already in the repository. To render them again after changing a model, run `npm run sprites`. It downloads the source models and needs Google Chrome.
 
+## Versions
+
+The same game is built with two endings:
+
+| Version | After the game | File |
+|---|---|---|
+| `packshot` | The packshot appears by itself | `dist/packshot/index.html` |
+| `misclick` | A tap anywhere opens the store, the packshot is shown on return | `dist/misclick/index.html` |
+
+Versions and their settings are listed in [src/versions.js](src/versions.js), and `npm run build` builds all of them. The version for `npm run dev` is chosen in [src/settings.js](src/settings.js).
+
 ## Project structure
 
 ```
+assets/
+  sprites/     atlases with all characters, their animation frames and scenery
+  images/      logo
+  sounds/      music and sound effects
+  CREDITS.md   authors and licenses
 src/
-  config.js    balance, colors, texts, volume
   main.js      entry point
-  scenes/      game and end card
+  settings.js  current version, balance, colors, texts, volume
+  versions.js  versions of the playable and their settings
+  core/        screen layout, input, sound, sprite loading, store link, version
+  scenes/      game and packshot
   entities/    crowd, gates, enemies, castle, effects
-  utils/       perspective, input, sound, sprite loading
-assets/        sprite atlases, sounds, credits
-tools/         rendering of 3D models into sprites
+  ui/          corner buttons, logo, misclick layer, text labels
+  utils/       perspective and formation math
+tools/         developer scripts: build of all versions, sprite rendering
 ```
 
-To adapt the build for an ad network, replace the call in [src/utils/store.js](src/utils/store.js) with the one the network requires.
+To adapt the build for an ad network, replace the call in [src/core/store.js](src/core/store.js) with the one the network requires.
 
 ## Credits
 
-All third-party models, sounds and music are CC0. Authors and sources are listed in [assets/CREDITS.md](assets/CREDITS.md).
+All third-party models, sounds and music are CC0, the logo font is under the Open Font License. Authors and sources are listed in [assets/CREDITS.md](assets/CREDITS.md).

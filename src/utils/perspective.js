@@ -1,6 +1,6 @@
-import { config } from '../config';
+import { settings } from '../settings';
 
-const { horizonY, crowdY, focalLength } = config.camera;
+const { horizonY, crowdY, focalLength } = settings.camera;
 
 /** Size of an object at distance z compared to the crowd line. */
 export function scaleAt(z) {
@@ -8,7 +8,7 @@ export function scaleAt(z) {
 }
 
 export function screenX(x, z) {
-  return config.design.width / 2 + x * scaleAt(z);
+  return settings.design.width / 2 + x * scaleAt(z);
 }
 
 export function screenY(z) {

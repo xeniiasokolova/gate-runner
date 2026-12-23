@@ -11,7 +11,7 @@ import roar from '../../assets/sounds/roar.mp3';
 import slam from '../../assets/sounds/slam.mp3';
 import spikes from '../../assets/sounds/spikes.mp3';
 import win from '../../assets/sounds/win.mp3';
-import { config } from '../config';
+import { settings } from '../settings';
 
 // Several files for one name are picked at random, so repeated hits sound alive.
 const effects = {
@@ -34,7 +34,10 @@ const LOOP_LENGTH = 41.7959;
 const MIN_REPEAT_INTERVAL = 0.06;
 
 class Sound {
+  muted = false;
   context = null;
+  /** All sounds go through this node, so one value mutes everything. */
+  output = null;
   buffers = new Map();
   lastPlayed = new Map();
   musicWanted = false;
@@ -56,9 +59,16 @@ class Sound {
   unlock() {
     if (!this.context) {
       this.context = new AudioContext();
+      this.output = new GainNode(this.context, { gain: this.muted ? 0 : 1 });
+      this.output.connect(this.context.destination);
       if (this.musicWanted) this.startMusic();
     }
     if (this.context.state !== 'running') void this.context.resume();
+  }
+
+  setMuted(muted) {
+    this.muted = muted;
+    if (this.output) this.output.gain.value = muted ? 0 : 1;
   }
 
   setPaused(paused) {
@@ -79,8 +89,8 @@ class Sound {
 
     const source = new AudioBufferSourceNode(context, { buffer });
     if (name === 'clash') source.playbackRate.value = 0.9 + Math.random() * 0.3;
-    const gain = new GainNode(context, { gain: config.sound.effects[name] });
-    source.connect(gain).connect(context.destination);
+    const gain = new GainNode(context, { gain: settings.sound.effects[name] });
+    source.connect(gain).connect(this.output);
     source.start();
   }
 
@@ -88,14 +98,14 @@ class Sound {
     this.musicWanted = true;
     const buffer = this.buffers.get(music);
     if (!this.context || !buffer || this.musicSource) return;
-    this.musicGain = new GainNode(this.context, { gain: config.sound.music });
+    this.musicGain = new GainNode(this.context, { gain: settings.sound.music });
     this.musicSource = new AudioBufferSourceNode(this.context, {
       buffer,
       loop: true,
       loopStart: LOOP_START,
       loopEnd: LOOP_START + LOOP_LENGTH,
     });
-    this.musicSource.connect(this.musicGain).connect(this.context.destination);
+    this.musicSource.connect(this.musicGain).connect(this.output);
     this.musicSource.start(0, LOOP_START);
   }
 
@@ -103,7 +113,7 @@ class Sound {
     this.musicWanted = false;
     if (!this.context || !this.musicSource || !this.musicGain) return;
     const end = this.context.currentTime + fadeTime;
-    this.musicGain.gain.setValueAtTime(config.sound.music, this.context.currentTime);
+    this.musicGain.gain.setValueAtTime(settings.sound.music, this.context.currentTime);
     this.musicGain.gain.linearRampToValueAtTime(0, end);
     this.musicSource.stop(end);
     this.musicSource = null;

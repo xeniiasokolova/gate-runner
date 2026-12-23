@@ -1,9 +1,10 @@
-import { config } from '../config';
+import { settings } from '../settings';
 import { closeGaps, formationRadius, formationSlot } from '../utils/formation';
-import { createLabel } from '../utils/label';
+import { createLabel } from '../ui/label';
 import { screenX, screenY } from '../utils/perspective';
-import { sound } from '../utils/sound';
-import { FallenUnits, Unit } from './Unit';
+import { sound } from '../core/sound';
+import { FallenUnits } from './FallenUnits';
+import { Unit } from './Unit';
 
 // Seconds without new losses before the crowd closes the gaps.
 const REFORM_DELAY = 0.3;
@@ -30,15 +31,15 @@ export class Crowd {
     this.layers = layers;
     this.label = createLabel('', 58);
     layers.overlay.addChild(this.label);
-    this.applyGate(config.crowd.startCount);
+    this.applyGate(settings.crowd.startCount);
   }
 
   get radius() {
-    return formationRadius(this.knights.length, config.crowd.spacing);
+    return formationRadius(this.knights.length, settings.crowd.spacing);
   }
 
   move(deltaX) {
-    const limit = config.road.halfWidth - Math.max(40, this.radius * 0.6);
+    const limit = settings.road.halfWidth - Math.max(40, this.radius * 0.6);
     this.targetX = Math.min(limit, Math.max(-limit, this.targetX + deltaX));
   }
 
@@ -53,7 +54,7 @@ export class Crowd {
     }
     closeGaps(this.knights);
     this.count = newCount;
-    const visible = Math.min(newCount, config.crowd.maxVisible);
+    const visible = Math.min(newCount, settings.crowd.maxVisible);
     while (this.knights.length < visible) {
       const { knight: frames, shadow } = this.sprites;
       const knight = new Unit(frames, shadow, this.layers, this.x, this.forward);
@@ -83,7 +84,7 @@ export class Crowd {
     }
     if (hits === 0) return;
     sound.play('spikes');
-    this.layers.effects.shake(config.shake.spikes);
+    this.layers.effects.shake(settings.shake.spikes);
     // Closing the gaps right away would pull the survivors into the obstacle.
     this.reformTimer = REFORM_DELAY;
     const everyone = this.knights.length === 0;
@@ -91,17 +92,17 @@ export class Crowd {
   }
 
   update(dt, action, distance) {
-    const { followSpeed, formationSpeed, spacing } = config.crowd;
+    const { followSpeed, formationSpeed, spacing } = settings.crowd;
     this.time += dt;
     // Exponential smoothing gives the same motion at any frame rate.
     this.x += (this.targetX - this.x) * (1 - Math.exp(-followSpeed * dt));
     const t = 1 - Math.exp(-formationSpeed * dt);
-    const edge = config.road.halfWidth - 20;
+    const edge = settings.road.halfWidth - 20;
 
     this.reformTimer -= dt;
     if (this.reformTimer <= 0) closeGaps(this.knights);
 
-    const { squeeze, squeezeSpeed, releaseSpeed } = config.fight;
+    const { squeeze, squeezeSpeed, releaseSpeed } = settings.fight;
     const fighting = action === 'attack';
     const pressureSpeed = fighting ? squeezeSpeed : releaseSpeed;
     this.pressure += ((fighting ? 1 : 0) - this.pressure) * (1 - Math.exp(-pressureSpeed * dt));
@@ -147,7 +148,7 @@ export class Crowd {
     this.fallen.add(knight);
     this.layers.effects.burst(knight.x, knight.z, 50, {
       count: 5,
-      colors: [config.colors.spark, config.colors.text],
+      colors: [settings.colors.spark, settings.colors.text],
       speed: 320,
       size: 0.8,
       life: 0.3,

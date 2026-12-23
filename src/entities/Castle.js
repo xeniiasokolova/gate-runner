@@ -1,7 +1,7 @@
 import { Sprite } from 'pixi.js';
-import { config } from '../config';
+import { settings } from '../settings';
 import { scaleAt, screenX, screenY } from '../utils/perspective';
-import { loopFrame } from '../utils/sprites';
+import { loopFrame } from '../core/sprites';
 import { Actor } from './Actor';
 
 const WALK_TIME = 1;
@@ -10,7 +10,7 @@ const WALK_SHARE = 0.45;
 
 /** The goal of the run. The princess comes out when the boss is defeated. */
 export class Castle {
-  z = config.boss.z + config.castleOffset;
+  z = settings.boss.z + settings.castleOffset;
   rescueTime = -1;
 
   constructor(sprites, layers) {
@@ -28,7 +28,7 @@ export class Castle {
   update(dt, distance) {
     this.z -= distance;
     // From afar the castle stays on the horizon, so the goal is always visible.
-    const z = Math.min(this.z, config.camera.drawDistance + 100);
+    const z = Math.min(this.z, settings.camera.drawDistance + 100);
     this.castle.position.set(screenX(0, z), screenY(z));
     this.castle.scale.set(scaleAt(z));
     this.castle.zIndex = -z;
@@ -38,7 +38,7 @@ export class Castle {
     const walked = Math.min(1, this.rescueTime / WALK_TIME);
     const frames = walked < 1 ? this.princessFrames.run : this.princessFrames.cheer;
     this.princess.sprite.texture = loopFrame(frames, this.rescueTime, 12);
-    this.princess.place(0, z - 100 - walked * config.castleOffset * WALK_SHARE);
+    this.princess.place(0, z - 100 - walked * settings.castleOffset * WALK_SHARE);
   }
 
   addCastle(texture, layer) {

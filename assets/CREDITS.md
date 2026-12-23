@@ -1,6 +1,6 @@
 # Asset credits
 
-All third-party assets are released under [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). Attribution is not required, but the author deserves it.
+Models, sounds and music are released under [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). Attribution is not required, but the author deserves it.
 
 | Used for | Source | Author |
 |---|---|---|
@@ -11,5 +11,6 @@ All third-party assets are released under [CC0 1.0](https://creativecommons.org/
 | Blade, gates, victory and defeat | [50 RPG sound effects](https://opengameart.org/content/50-rpg-sound-effects), [85 short music jingles](https://opengameart.org/content/85-short-music-jingles) | Kenney |
 | Button click | [51 UI sound effects](https://opengameart.org/content/51-ui-sound-effects-buttons-switches-and-clicks) | Kenney |
 | Music | [Medieval: Rejoicing](https://opengameart.org/content/medieval-rejoicing) | RandomMind |
+| Logo lettering | [Lilita One](https://fonts.google.com/specimen/Lilita+One), SIL Open Font License 1.1 | Juan Montoreano |
 
-Made for this project: spiked log, crown, dress, helmet plume, gates and interface.
+Made for this project: logo, spiked log, crown, dress, helmet plume, gates and interface.

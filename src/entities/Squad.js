@@ -1,9 +1,10 @@
-import { config } from '../config';
+import { settings } from '../settings';
 import { closeGaps, formationRadius, formationSlot } from '../utils/formation';
-import { createLabel } from '../utils/label';
+import { createLabel } from '../ui/label';
 import { screenX, screenY } from '../utils/perspective';
-import { sound } from '../utils/sound';
-import { FallenUnits, Unit } from './Unit';
+import { sound } from '../core/sound';
+import { FallenUnits } from './FallenUnits';
+import { Unit } from './Unit';
 
 /** Skeletons that block the road and trade one for one with the knights. */
 export class Squad {
@@ -18,7 +19,7 @@ export class Squad {
     this.layers = layers;
     this.z = data.z;
     for (let i = 0; i < data.count; i++) {
-      const slot = formationSlot(i, config.squadSpacing);
+      const slot = formationSlot(i, settings.squadSpacing);
       const unit = new Unit(sprites.skeleton, sprites.shadow, layers, slot.x, this.z + slot.z);
       unit.size = 1;
       unit.slot = i;
@@ -26,8 +27,8 @@ export class Squad {
       this.units.push(unit);
     }
     this.label = createLabel(String(this.units.length), 58);
-    this.label.style.fill = config.colors.gateBad;
-    this.label.style.stroke = { color: config.colors.text, width: 8, join: 'round' };
+    this.label.style.fill = settings.colors.gateBad;
+    this.label.style.stroke = { color: settings.colors.text, width: 8, join: 'round' };
     layers.overlay.addChild(this.label);
   }
 
@@ -46,7 +47,7 @@ export class Squad {
     this.x += (crowd.x - this.x) * t;
     this.z += (crowd.radius * 0.7 + this.radius * 0.5 - this.z) * t;
 
-    this.killTimer += dt * config.squadKillsPerSecond;
+    this.killTimer += dt * settings.squadKillsPerSecond;
     while (this.killTimer >= 1 && !this.defeated && crowd.count > 0) {
       this.killTimer -= 1;
       crowd.lose(1);
@@ -57,13 +58,13 @@ export class Squad {
   update(dt, distance) {
     this.time += dt;
     this.z -= distance;
-    const visible = this.z < config.camera.drawDistance;
+    const visible = this.z < settings.camera.drawDistance;
     const t = 1 - Math.exp(-9 * dt);
-    const tightness = this.fighting ? 1 - config.fight.squeeze : 1;
+    const tightness = this.fighting ? 1 - settings.fight.squeeze : 1;
     closeGaps(this.units);
 
     this.units.forEach((unit) => {
-      const slot = formationSlot(unit.slot, config.squadSpacing);
+      const slot = formationSlot(unit.slot, settings.squadSpacing);
       unit.z -= distance;
       unit.x += (this.x + slot.x * tightness - unit.x) * t;
       unit.z += (this.z + slot.z * tightness - unit.z) * t;
@@ -79,7 +80,7 @@ export class Squad {
   }
 
   get radius() {
-    return formationRadius(this.units.length, config.squadSpacing);
+    return formationRadius(this.units.length, settings.squadSpacing);
   }
 
   dropFront() {
@@ -91,7 +92,7 @@ export class Squad {
     this.fallen.add(unit);
     this.layers.effects.burst(unit.x, unit.z, 45, {
       count: 6,
-      colors: [config.colors.bone],
+      colors: [settings.colors.bone],
       speed: 380,
       size: 0.7,
       gravity: 900,

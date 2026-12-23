@@ -1,8 +1,8 @@
 import { Graphics } from 'pixi.js';
-import { config } from '../config';
+import { settings } from '../settings';
 import { scaleAt, screenX, screenY } from '../utils/perspective';
-import { sound } from '../utils/sound';
-import { loopFrame } from '../utils/sprites';
+import { sound } from '../core/sound';
+import { loopFrame } from '../core/sprites';
 import { Actor } from './Actor';
 
 const REACH = 90;
@@ -13,8 +13,8 @@ const FADE_TIME = 0.3;
 const HIT_FRAME = 5;
 
 export class Boss {
-  health = config.boss.health;
-  z = config.boss.z;
+  health = settings.boss.health;
+  z = settings.boss.z;
   time = 0;
   swingTimer = 0;
   deathTime = 0;
@@ -37,7 +37,7 @@ export class Boss {
   }
 
   fight(dt, crowd) {
-    const { knightDamage, maxAttackers, swingInterval, swingKills } = config.boss;
+    const { knightDamage, maxAttackers, swingInterval, swingKills } = settings.boss;
     if (!this.fighting) sound.play('roar');
     this.fighting = true;
     crowd.moveToCenter();
@@ -62,7 +62,7 @@ export class Boss {
     if (this.defeated) this.deathTime += dt;
 
     const alpha = 1 - Math.max(0, this.deathTime - FADE_START) / FADE_TIME;
-    this.actor.visible = this.z < config.camera.drawDistance && alpha > 0;
+    this.actor.visible = this.z < settings.camera.drawDistance && alpha > 0;
     this.actor.alpha = Math.max(0, alpha);
     this.actor.sprite.texture = this.currentFrame();
     this.actor.place(0, this.z);
@@ -72,26 +72,26 @@ export class Boss {
   showSlam(kills) {
     const { effects } = this.layers;
     const z = this.z - REACH;
-    effects.shake(config.shake.slam);
+    effects.shake(settings.shake.slam);
     effects.burst(0, z, 10, {
       count: 14,
-      colors: [config.colors.dust],
+      colors: [settings.colors.dust],
       speed: 420,
       size: 3,
       life: 0.4,
       shape: 'puff',
     });
-    effects.popup(`−${kills}`, 150, z, 130, config.colors.gateBad, 70);
+    effects.popup(`−${kills}`, 150, z, 130, settings.colors.gateBad, 70);
     sound.play('slam');
   }
 
   die() {
     const { effects } = this.layers;
     this.actor.sprite.tint = '#ffffff';
-    effects.shake(config.shake.bossDeath);
+    effects.shake(settings.shake.bossDeath);
     effects.burst(0, this.z, 170, {
       count: 40,
-      colors: [config.colors.spark, config.colors.bone, config.colors.gateBad],
+      colors: [settings.colors.spark, settings.colors.bone, settings.colors.gateBad],
       speed: 760,
       size: 1.6,
       life: 0.7,
@@ -108,21 +108,21 @@ export class Boss {
     }
     if (!this.fighting) return loopFrame(idle, this.time, 7);
     // The interval ends exactly when the axe lands.
-    const progress = this.swingTimer / config.boss.swingInterval;
+    const progress = this.swingTimer / settings.boss.swingInterval;
     return attack[(Math.floor(progress * attack.length) + HIT_FRAME) % attack.length];
   }
 
   drawBar(scale) {
     this.bar.visible = this.z < 1400 && !this.defeated;
     if (!this.bar.visible) return;
-    const { barWidth: width, health } = config.boss;
+    const { barWidth: width, health } = settings.boss;
     const filled = (width - 8) * Math.max(0, this.health / health);
     this.bar
       .clear()
       .roundRect(-width / 2, 0, width, 32, 10)
-      .fill(config.colors.healthBarBack)
+      .fill(settings.colors.healthBarBack)
       .roundRect(-width / 2 + 4, 4, filled, 24, 7)
-      .fill(config.colors.healthBar);
+      .fill(settings.colors.healthBar);
     this.bar.position.set(screenX(0, this.z), screenY(this.z) - 440 * scale);
     this.bar.scale.set(scale);
   }

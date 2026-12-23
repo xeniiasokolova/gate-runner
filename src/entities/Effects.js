@@ -1,28 +1,10 @@
-import { Container, Graphics, Sprite } from 'pixi.js';
-import { config } from '../config';
-import { createLabel } from '../utils/label';
+import { Container, Sprite } from 'pixi.js';
+import { settings } from '../settings';
+import { createLabel } from '../ui/label';
 import { scaleAt, screenX, screenY } from '../utils/perspective';
 
 const MAX_PARTICLES = 260;
 const POPUP_TIME = 0.9;
-
-export function createEffectTextures(renderer) {
-  const render = (graphics) => {
-    const texture = renderer.generateTexture({ target: graphics, resolution: 2, antialias: true });
-    graphics.destroy();
-    return texture;
-  };
-  // Several faint circles on top of each other give a soft edge.
-  const puff = new Graphics();
-  for (let radius = 10; radius >= 2; radius -= 1) {
-    puff.ellipse(0, 0, radius, radius * 0.6).fill({ color: '#ffffff', alpha: 0.09 });
-  }
-  return {
-    puff: render(puff),
-    circle: render(new Graphics().circle(0, 0, 10).fill('#ffffff')),
-    paper: render(new Graphics().rect(0, 0, 16, 10).fill('#ffffff')),
-  };
-}
 
 /** Particles, flying numbers and the camera shake. */
 export class Effects {
@@ -91,7 +73,7 @@ export class Effects {
       const offsetX = Math.cos(angle) * radius;
       const z = -Math.sin(angle) * radius;
       this.emit(screenX(x + offsetX, z), screenY(z), {
-        color: config.colors.dust,
+        color: settings.colors.dust,
         speedX: (Math.random() - 0.5) * 60,
         speedY: 260,
         gravity: -200,
@@ -146,8 +128,8 @@ export class Effects {
   }
 
   emitConfetti() {
-    const { confetti } = config.colors;
-    this.emit(Math.random() * config.design.width, 120 + Math.random() * 120, {
+    const { confetti } = settings.colors;
+    this.emit(Math.random() * settings.design.width, 120 + Math.random() * 120, {
       color: confetti[Math.floor(Math.random() * confetti.length)],
       speedX: (Math.random() - 0.5) * 260,
       speedY: -120 + Math.random() * 160,
