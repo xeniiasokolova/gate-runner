@@ -6,3 +6,4 @@ Thumbs.db
 *.local
 .idea/
 .vscode/
+tools/models/
