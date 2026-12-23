@@ -1,7 +1,9 @@
-import { Application, Container, Graphics } from 'pixi.js';
+import { Application, Container } from 'pixi.js';
 import { config } from './config';
+import { GameScene } from './scenes/GameScene';
 import { setupDrag } from './utils/drag';
 import { setupLayout } from './utils/layout';
+import { createTextures } from './utils/textures';
 
 async function start(): Promise<void> {
   const host = document.querySelector<HTMLDivElement>('#app');
@@ -11,7 +13,7 @@ async function start(): Promise<void> {
   await app.init({
     // Follow the container, not the window, so the game also fits an iframe.
     resizeTo: host,
-    background: config.colors.background,
+    background: config.colors.sky,
     preference: 'webgl',
     antialias: true,
     autoDensity: true,
@@ -23,27 +25,27 @@ async function start(): Promise<void> {
   app.stage.addChild(root);
   setupLayout(app, root);
 
-  const { size, y, followSpeed, sideMargin } = config.player;
-  const player = new Graphics()
-    .roundRect(-size / 2, -size / 2, size, size, 16)
-    .fill(config.colors.player);
-  player.position.set(config.design.width / 2, y);
-  root.addChild(player);
+  const textures = createTextures(app.renderer);
+  let game: GameScene;
 
-  const minX = sideMargin + size / 2;
-  const maxX = config.design.width - minX;
-  let targetX = player.x;
+  const newGame = () => {
+    game?.view.destroy({ children: true });
+    game = new GameScene(textures);
+    root.addChild(game.view);
+    // Lets the browser console inspect the game, removed from the final build.
+    if (import.meta.env.DEV) Object.assign(window, { game });
+  };
+  newGame();
 
-  setupDrag(app.canvas, root, (deltaX) => {
-    const next = targetX + deltaX * config.input.sensitivity;
-    targetX = Math.min(maxX, Math.max(minX, next));
+  setupDrag(app.canvas, root, {
+    onPress: () => {
+      if (game.canRestart) newGame();
+      else game.start();
+    },
+    onDrag: (deltaX) => game.drag(deltaX),
   });
 
-  app.ticker.add((ticker) => {
-    // Exponential smoothing gives the same motion at any frame rate.
-    const t = 1 - Math.exp((-followSpeed * ticker.deltaMS) / 1000);
-    player.x += (targetX - player.x) * t;
-  });
+  app.ticker.add((ticker) => game.update(ticker.deltaMS / 1000));
 
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) app.ticker.stop();

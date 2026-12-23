@@ -1,14 +1,13 @@
 import type { Container } from 'pixi.js';
 
-/**
- * Reports horizontal drag distance in logical units.
- * The movement is relative, so the finger can start anywhere on the screen.
- */
-export function setupDrag(
-  canvas: HTMLCanvasElement,
-  root: Container,
-  onDrag: (deltaX: number) => void,
-): void {
+type DragHandlers = {
+  onPress: () => void;
+  /** Horizontal distance since the previous event, in logical units. */
+  onDrag: (deltaX: number) => void;
+};
+
+/** The movement is relative, so the finger can start anywhere on the screen. */
+export function setupDrag(canvas: HTMLCanvasElement, root: Container, handlers: DragHandlers): void {
   let activePointer: number | null = null;
   let lastX = 0;
 
@@ -18,11 +17,12 @@ export function setupDrag(
     activePointer = event.pointerId;
     lastX = event.clientX;
     canvas.setPointerCapture(event.pointerId);
+    handlers.onPress();
   });
 
   canvas.addEventListener('pointermove', (event) => {
     if (event.pointerId !== activePointer) return;
-    onDrag((event.clientX - lastX) / root.scale.x);
+    handlers.onDrag((event.clientX - lastX) / root.scale.x);
     lastX = event.clientX;
   });
 

@@ -1,27 +1,90 @@
+export type GateEffect = { op: 'add' | 'multiply'; value: number };
+export type GatePairConfig = { z: number; left: GateEffect; right: GateEffect };
+/** moveRange is how far the obstacle slides to each side, 0 keeps it still. */
+export type ObstacleConfig = { z: number; x: number; width: number; moveRange: number };
+
+const gates: GatePairConfig[] = [
+  { z: 1900, left: { op: 'add', value: 10 }, right: { op: 'multiply', value: 2 } },
+  { z: 4800, left: { op: 'multiply', value: 2 }, right: { op: 'add', value: 15 } },
+  { z: 7600, left: { op: 'add', value: -10 }, right: { op: 'multiply', value: 3 } },
+  { z: 10600, left: { op: 'add', value: 40 }, right: { op: 'multiply', value: 2 } },
+];
+
+const obstacles: ObstacleConfig[] = [
+  { z: 3300, x: 0, width: 170, moveRange: 0 },
+  { z: 6200, x: 0, width: 170, moveRange: 200 },
+  { z: 9000, x: 170, width: 200, moveRange: 0 },
+  { z: 9500, x: -170, width: 200, moveRange: 0 },
+];
+
 // Everything that can change between skins or during balancing lives here.
 export const config = {
-  // Logical game area. All coordinates in the game use these units.
+  // Logical game area. All screen coordinates in the game use these units.
   design: { width: 720, height: 1280 },
 
   // Caps the canvas resolution on high-density screens to keep the frame rate up.
   maxPixelRatio: 2,
 
   colors: {
-    background: '#7ec8f2',
-    player: '#3d5afe',
+    sky: '#7ec8f2',
+    grass: '#7cc95a',
+    grassStripe: '#74bf53',
+    road: '#e3cfa0',
+    roadStripe: '#d9c392',
+    roadEdge: '#b89b63',
+    treeTop: '#3f9a4b',
+    treeTrunk: '#8a5a35',
+    knightArmor: '#3d5afe',
+    knightHelmet: '#cfd8e6',
+    knightPlume: '#ff5252',
+    gateGood: '#2f80ff',
+    gateBad: '#f04438',
+    obstacle: '#8e2f3f',
+    obstacleSpike: '#d7dce5',
+    text: '#ffffff',
+    textOutline: '#1c2440',
   },
 
-  player: {
-    size: 110,
-    y: 1000,
-    // How quickly the player catches up with the finger, higher is snappier.
+  texts: {
+    font: 'Arial, Helvetica, sans-serif',
+    hint: '◄  DRAG  ►',
+    win: 'FINISH!',
+    lose: 'TRY AGAIN',
+    restart: 'Tap to restart',
+  },
+
+  // World units: x is measured from the road center, z is the distance ahead.
+  // At the crowd line (z = 0) one world unit equals one logical pixel.
+  camera: {
+    horizonY: 300,
+    crowdY: 960,
+    // Lower values make distant objects shrink faster.
+    focalLength: 900,
+    drawDistance: 4500,
+  },
+
+  road: { halfWidth: 300, stripeLength: 220, treeCount: 36 },
+
+  run: { speed: 600, length: 12500 },
+
+  crowd: {
+    startCount: 1,
+    // Larger crowds still count correctly, only the number of sprites is capped.
+    maxVisible: 100,
+    spacing: 21,
+    // How quickly the crowd catches up with the finger, higher is snappier.
     followSpeed: 14,
-    // Minimum distance between the player and the edge of the game area.
-    sideMargin: 20,
+    // How quickly each knight returns to their place in the formation.
+    formationSpeed: 9,
   },
 
   input: {
-    // Player shift per unit of finger movement.
+    // Crowd shift per unit of finger movement.
     sensitivity: 1.2,
   },
+
+  gates,
+  gateHeight: 210,
+  obstacles,
+  obstacleDepth: 50,
 };
