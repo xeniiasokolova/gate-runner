@@ -34,7 +34,7 @@ export class GameScene {
   private readonly road = new Road();
   private readonly trees: Trees;
   private readonly castle: Castle;
-  private readonly squad: Squad;
+  private readonly squads: Squad[];
   private readonly boss: Boss;
   private readonly gates = config.gates.map((data) => new GatePair(data));
   private readonly obstacles = config.obstacles.map((data) => new Obstacle(data));
@@ -51,7 +51,9 @@ export class GameScene {
     this.trees = new Trees(textures.tree, this.world);
     this.castle = new Castle(textures.castle, textures.princess, this.world);
     this.world.addChild(...this.gates.map((g) => g.view), ...this.obstacles.map((o) => o.view));
-    this.squad = new Squad(textures.skeleton, this.world, this.overlay);
+    this.squads = config.squads.map(
+      (data) => new Squad(data, textures.skeleton, this.world, this.overlay),
+    );
     this.boss = new Boss(textures.boss, this.world, this.overlay);
     this.crowd = new Crowd(textures.knight, this.world, this.overlay);
 
@@ -79,7 +81,7 @@ export class GameScene {
     this.trees.update(distance);
     this.castle.update(dt, distance);
     for (const obstacle of this.obstacles) obstacle.update(this.travelled);
-    this.squad.update(dt, distance);
+    for (const squad of this.squads) squad.update(dt, distance);
     this.boss.update(dt, distance);
     this.crowd.update(dt, CROWD_ACTIONS[this.state], distance);
 
@@ -95,8 +97,7 @@ export class GameScene {
         this.checkRoad();
         break;
       case 'squadFight':
-        this.squad.fight(dt, this.crowd);
-        if (this.squad.defeated) this.state = 'running';
+        this.fightSquad(dt);
         break;
       case 'bossFight':
         this.boss.fight(dt, this.crowd);
@@ -113,14 +114,21 @@ export class GameScene {
     if (this.crowd.count === 0) this.finish('lose');
   }
 
+  private fightSquad(dt: number): void {
+    // Defeated squads are skipped, so the first one left is the one we met.
+    const squad = this.squads.find((item) => !item.defeated);
+    squad?.fight(dt, this.crowd);
+    if (!squad || squad.defeated) this.state = 'running';
+  }
+
   private checkRoad(): void {
     for (const gate of this.gates) {
       if (!gate.isReached(this.travelled)) continue;
-      this.crowd.setCount(applyEffect(this.crowd.count, gate.pass(this.crowd.x)));
+      this.crowd.applyGate(applyEffect(this.crowd.count, gate.pass(this.crowd.x)));
     }
     for (const obstacle of this.obstacles) this.crowd.collide(obstacle);
 
-    if (this.squad.meets(this.crowd)) this.state = 'squadFight';
+    if (this.squads.some((squad) => squad.meets(this.crowd))) this.state = 'squadFight';
     else if (this.boss.meets(this.crowd)) this.state = 'bossFight';
   }
 

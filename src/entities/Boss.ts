@@ -38,7 +38,7 @@ export class Boss {
     this.swingTimer += dt;
     if (this.swingTimer >= swingInterval && !this.defeated) {
       this.swingTimer -= swingInterval;
-      crowd.setCount(crowd.count - swingKills);
+      crowd.lose(swingKills);
     }
   }
 

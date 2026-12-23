@@ -3,8 +3,10 @@ export type GatePairConfig = { z: number; left: GateEffect; right: GateEffect };
 /** moveRange is how far the obstacle slides to each side, 0 keeps it still. */
 export type ObstacleConfig = { z: number; x: number; width: number; moveRange: number };
 
+export type SquadConfig = { z: number; count: number };
+
 const gates: GatePairConfig[] = [
-  { z: 1900, left: { op: 'add', value: 10 }, right: { op: 'multiply', value: 2 } },
+  { z: 1900, left: { op: 'add', value: 10 }, right: { op: 'multiply', value: 5 } },
   { z: 4800, left: { op: 'multiply', value: 2 }, right: { op: 'add', value: 15 } },
   { z: 7600, left: { op: 'add', value: -10 }, right: { op: 'multiply', value: 3 } },
   { z: 10600, left: { op: 'add', value: 40 }, right: { op: 'multiply', value: 2 } },
@@ -15,6 +17,13 @@ const obstacles: ObstacleConfig[] = [
   { z: 6200, x: 0, width: 170, moveRange: 200 },
   { z: 9000, x: 170, width: 200, moveRange: 0 },
   { z: 9500, x: -170, width: 200, moveRange: 0 },
+];
+
+// Skeletons on the road. Each one takes a single knight down with it.
+const squads: SquadConfig[] = [
+  { z: 5500, count: 6 },
+  { z: 8250, count: 10 },
+  { z: 12300, count: 15 },
 ];
 
 // Everything that can change between skins or during balancing lives here.
@@ -86,7 +95,7 @@ export const config = {
 
   crowd: {
     startCount: 1,
-    // Larger crowds still count correctly, only the number of sprites is capped.
+    // In a larger crowd each sprite stands for more than one knight.
     maxVisible: 100,
     spacing: 21,
     // How quickly the crowd catches up with the finger, higher is snappier.
@@ -101,18 +110,19 @@ export const config = {
   },
 
   gates,
-  // Skeletons on the road. Each one takes a single knight down with it.
-  squad: { z: 12300, count: 15, spacing: 24, killsPerSecond: 10 },
+  squads,
+  squadSpacing: 24,
+  squadKillsPerSecond: 10,
 
   boss: {
     z: 14100,
-    health: 100,
+    health: 75,
     // Damage per second from one knight. Only the front ones can reach the boss.
     knightDamage: 1,
     maxAttackers: 20,
     // Every swing knocks out several knights.
     swingInterval: 0.8,
-    swingKills: 4,
+    swingKills: 3,
     barWidth: 300,
   },
 

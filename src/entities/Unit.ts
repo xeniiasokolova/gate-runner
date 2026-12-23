@@ -1,13 +1,17 @@
 import { Container, Sprite, type Texture } from 'pixi.js';
 import { scaleAt, screenX, screenY } from '../utils/perspective';
 
-const FALL_TIME = 0.45;
+const FALL_TIME = 0.7;
+const FALL_HEIGHT = 130;
+const FALL_SPEED_X = 260;
 
 /** One character standing on the road: a knight or a skeleton. */
 export class Unit {
   readonly sprite: Sprite;
   /** Desynchronizes the steps. */
   readonly phase = Math.random() * Math.PI;
+  /** Place in the formation. */
+  slot = 0;
   /** Grows from 0 to 1 when the unit appears. */
   size = 0;
 
@@ -25,17 +29,18 @@ export class Unit {
   }
 }
 
-/** Defeated units tip over, fade out and stay behind with the road. */
+/** Defeated units are thrown up and aside, so the losses stand out from the crowd. */
 export class FallenUnits {
-  private items: { unit: Unit; age: number }[] = [];
+  private items: { unit: Unit; age: number; side: number }[] = [];
 
   add(unit: Unit): void {
-    this.items.push({ unit, age: 0 });
+    const side = (unit.phase < Math.PI / 2 ? -1 : 1) * (0.4 + Math.random() * 0.6);
+    this.items.push({ unit, age: 0, side });
   }
 
   update(dt: number, distance: number): void {
     this.items = this.items.filter((item) => {
-      const { unit } = item;
+      const { unit, side } = item;
       item.age += dt;
       const progress = item.age / FALL_TIME;
       if (progress >= 1) {
@@ -43,8 +48,9 @@ export class FallenUnits {
         return false;
       }
       unit.z = Math.max(-500, unit.z - distance);
-      unit.place(Math.sin(progress * Math.PI) * 50, progress * 1.6);
-      unit.sprite.alpha = 1 - progress;
+      unit.x += side * FALL_SPEED_X * dt;
+      unit.place(Math.sin(progress * Math.PI) * FALL_HEIGHT, side * progress * 5);
+      unit.sprite.alpha = 1 - progress ** 3;
       return true;
     });
   }

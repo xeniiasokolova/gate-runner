@@ -1,5 +1,5 @@
 import type { Container, Text, Texture } from 'pixi.js';
-import { config } from '../config';
+import { config, type SquadConfig } from '../config';
 import { formationRadius, formationSlot } from '../utils/formation';
 import { createLabel } from '../utils/label';
 import { screenX, screenY } from '../utils/perspective';
@@ -8,7 +8,7 @@ import { FallenUnits, Unit } from './Unit';
 
 /** Skeletons that block the road and trade one for one with the knights. */
 export class Squad {
-  private z = config.squad.z;
+  private z: number;
   private x = 0;
   private time = 0;
   private killTimer = 0;
@@ -16,9 +16,10 @@ export class Squad {
   private readonly fallen = new FallenUnits();
   private readonly label: Text;
 
-  constructor(texture: Texture, layer: Container, overlay: Container) {
-    for (let i = 0; i < config.squad.count; i++) {
-      const slot = formationSlot(i, config.squad.spacing);
+  constructor(data: SquadConfig, texture: Texture, layer: Container, overlay: Container) {
+    this.z = data.z;
+    for (let i = 0; i < data.count; i++) {
+      const slot = formationSlot(i, config.squadSpacing);
       const unit = new Unit(texture, layer, slot.x, this.z + slot.z);
       unit.size = 1;
       this.units.push(unit);
@@ -43,10 +44,10 @@ export class Squad {
     this.x += (crowd.x - this.x) * t;
     this.z += (crowd.radius * 0.7 + this.radius * 0.5 - this.z) * t;
 
-    this.killTimer += dt * config.squad.killsPerSecond;
+    this.killTimer += dt * config.squadKillsPerSecond;
     while (this.killTimer >= 1 && !this.defeated && crowd.count > 0) {
       this.killTimer -= 1;
-      crowd.setCount(crowd.count - 1);
+      crowd.lose(1);
       this.dropFront();
     }
   }
@@ -58,7 +59,7 @@ export class Squad {
     const t = 1 - Math.exp(-9 * dt);
 
     this.units.forEach((unit, i) => {
-      const slot = formationSlot(i, config.squad.spacing);
+      const slot = formationSlot(i, config.squadSpacing);
       unit.z -= distance;
       unit.x += (this.x + slot.x - unit.x) * t;
       unit.z += (this.z + slot.z - unit.z) * t;
@@ -75,7 +76,7 @@ export class Squad {
   }
 
   private get radius(): number {
-    return formationRadius(this.units.length, config.squad.spacing);
+    return formationRadius(this.units.length, config.squadSpacing);
   }
 
   private dropFront(): void {
