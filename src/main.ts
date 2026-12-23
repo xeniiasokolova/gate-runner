@@ -4,7 +4,7 @@ import { EndCard } from './scenes/EndCard';
 import { GameScene, type GameResult } from './scenes/GameScene';
 import { setupDrag } from './utils/drag';
 import { setupLayout } from './utils/layout';
-import { createTextures } from './utils/textures';
+import { loadSprites } from './utils/sprites';
 
 async function start(): Promise<void> {
   const host = document.querySelector<HTMLDivElement>('#app');
@@ -26,7 +26,7 @@ async function start(): Promise<void> {
   app.stage.addChild(root);
   setupLayout(app, root);
 
-  const textures = createTextures(app.renderer);
+  const sprites = await loadSprites(app.renderer);
   let game: GameScene;
   let endCard: EndCard | null = null;
 
@@ -39,7 +39,7 @@ async function start(): Promise<void> {
     game?.view.destroy({ children: true });
     endCard?.view.destroy({ children: true });
     endCard = null;
-    game = new GameScene(textures, showEndCard);
+    game = new GameScene(sprites, showEndCard);
     root.addChild(game.view);
     // Lets the browser console inspect the game, removed from the final build.
     if (import.meta.env.DEV) Object.assign(window, { game });

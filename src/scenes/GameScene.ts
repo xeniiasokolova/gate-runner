@@ -1,23 +1,25 @@
 import { Container } from 'pixi.js';
 import { config } from '../config';
+import type { Layers } from '../entities/Actor';
 import { Boss } from '../entities/Boss';
 import { Castle } from '../entities/Castle';
-import { Crowd, type CrowdAction } from '../entities/Crowd';
+import { Crowd } from '../entities/Crowd';
 import { applyEffect, GatePair } from '../entities/GatePair';
 import { Obstacle } from '../entities/Obstacle';
 import { Road, Trees } from '../entities/Road';
 import { Squad } from '../entities/Squad';
+import type { UnitAction } from '../entities/Unit';
 import { createLabel } from '../utils/label';
-import type { GameTextures } from '../utils/textures';
+import type { GameSprites } from '../utils/sprites';
 
 export type GameResult = 'win' | 'lose';
 type State = 'ready' | 'running' | 'squadFight' | 'bossFight' | GameResult;
 
-const CROWD_ACTIONS: Record<State, CrowdAction> = {
+const CROWD_ACTIONS: Record<State, UnitAction> = {
   ready: 'idle',
   running: 'run',
-  squadFight: 'fight',
-  bossFight: 'fight',
+  squadFight: 'attack',
+  bossFight: 'attack',
   win: 'cheer',
   lose: 'idle',
 };
@@ -28,37 +30,42 @@ export class GameScene {
   state: State = 'ready';
   travelled = 0;
 
-  // Objects on the road, drawn from far to near.
-  private readonly world = new Container({ sortableChildren: true });
-  private readonly overlay = new Container();
   private readonly road = new Road();
   private readonly trees: Trees;
   private readonly castle: Castle;
   private readonly squads: Squad[];
   private readonly boss: Boss;
   private readonly gates = config.gates.map((data) => new GatePair(data));
-  private readonly obstacles = config.obstacles.map((data) => new Obstacle(data));
+  private readonly obstacles: Obstacle[];
   private readonly hint = createLabel(config.texts.hint, 64);
   private time = 0;
   private endTimer = 0;
 
   /** onEnd is called once, after the final animation. */
   constructor(
-    textures: GameTextures,
+    sprites: GameSprites,
     private readonly onEnd: (result: GameResult) => void,
   ) {
-    this.view.addChild(this.road.view, this.world, this.overlay);
-    this.trees = new Trees(textures.tree, this.world);
-    this.castle = new Castle(textures.castle, textures.princess, this.world);
-    this.world.addChild(...this.gates.map((g) => g.view), ...this.obstacles.map((o) => o.view));
-    this.squads = config.squads.map(
-      (data) => new Squad(data, textures.skeleton, this.world, this.overlay),
+    const layers: Layers = {
+      shadows: new Container(),
+      // Objects on the road, drawn from far to near.
+      world: new Container({ sortableChildren: true }),
+      overlay: new Container(),
+    };
+    this.view.addChild(this.road.view, layers.shadows, layers.world, layers.overlay);
+
+    this.trees = new Trees(sprites, layers);
+    this.castle = new Castle(sprites, layers);
+    layers.world.addChild(...this.gates.map((gate) => gate.view));
+    this.obstacles = config.obstacles.map(
+      (data) => new Obstacle(data, sprites.obstacle, layers.world),
     );
-    this.boss = new Boss(textures.boss, this.world, this.overlay);
-    this.crowd = new Crowd(textures.knight, this.world, this.overlay);
+    this.squads = config.squads.map((data) => new Squad(data, sprites, layers));
+    this.boss = new Boss(sprites, layers);
+    this.crowd = new Crowd(sprites, layers);
 
     this.hint.position.set(config.design.width / 2, config.camera.crowdY + 130);
-    this.overlay.addChild(this.hint);
+    layers.overlay.addChild(this.hint);
     this.update(0);
   }
 

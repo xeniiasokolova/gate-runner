@@ -1,31 +1,51 @@
-import { Container, Sprite, type Texture } from 'pixi.js';
-import { scaleAt, screenX, screenY } from '../utils/perspective';
+import { loopFrame, type UnitFrames } from '../utils/sprites';
+import type { Texture } from 'pixi.js';
+import { Actor, type Layers } from './Actor';
 
 const FALL_TIME = 0.7;
 const FALL_HEIGHT = 130;
 const FALL_SPEED_X = 260;
+const FPS = { idle: 6, run: 15, attack: 14, cheer: 12 };
 
-/** One character standing on the road: a knight or a skeleton. */
+export type UnitAction = keyof typeof FPS;
+
+/** One fighter on the road: a knight or a skeleton. */
 export class Unit {
-  readonly sprite: Sprite;
-  /** Desynchronizes the steps. */
-  readonly phase = Math.random() * Math.PI;
+  readonly actor: Actor;
+  /** From 0 to 1, keeps the units from moving in sync. */
+  readonly phase = Math.random();
   /** Place in the formation. */
   slot = 0;
   /** Grows from 0 to 1 when the unit appears. */
   size = 0;
 
-  constructor(texture: Texture, layer: Container, public x: number, public z: number) {
-    this.sprite = new Sprite({ texture, anchor: { x: 0.5, y: 1 } });
-    layer.addChild(this.sprite);
+  constructor(
+    private readonly frames: UnitFrames,
+    shadow: Texture,
+    layers: Layers,
+    public x: number,
+    public z: number,
+  ) {
+    this.actor = new Actor(frames.idle[0], shadow, layers, 0.62);
   }
 
-  place(jump: number, rotation: number): void {
-    const scale = scaleAt(this.z);
-    this.sprite.position.set(screenX(this.x, this.z), screenY(this.z) - jump * scale);
-    this.sprite.scale.set(scale * this.size);
-    this.sprite.rotation = rotation;
-    this.sprite.zIndex = -this.z;
+  animate(action: UnitAction, time: number): void {
+    this.actor.sprite.texture = loopFrame(this.frames[action], time, FPS[action], this.phase);
+    const jump = action === 'cheer' ? Math.abs(Math.sin(time * 7 + this.phase * Math.PI)) * 26 : 0;
+    this.actor.place(this.x, this.z, { jump, scale: this.size });
+  }
+
+  startFall(): void {
+    this.actor.sprite.texture = this.frames.fall[0];
+  }
+
+  fall(progress: number, side: number): void {
+    this.actor.place(this.x, this.z, {
+      jump: Math.sin(progress * Math.PI) * FALL_HEIGHT,
+      rotation: side * progress * 5,
+      scale: this.size,
+    });
+    this.actor.alpha = 1 - progress ** 3;
   }
 }
 
@@ -34,7 +54,8 @@ export class FallenUnits {
   private items: { unit: Unit; age: number; side: number }[] = [];
 
   add(unit: Unit): void {
-    const side = (unit.phase < Math.PI / 2 ? -1 : 1) * (0.4 + Math.random() * 0.6);
+    const side = (unit.phase < 0.5 ? -1 : 1) * (0.4 + Math.random() * 0.6);
+    unit.startFall();
     this.items.push({ unit, age: 0, side });
   }
 
@@ -44,13 +65,12 @@ export class FallenUnits {
       item.age += dt;
       const progress = item.age / FALL_TIME;
       if (progress >= 1) {
-        unit.sprite.destroy();
+        unit.actor.destroy();
         return false;
       }
       unit.z = Math.max(-500, unit.z - distance);
       unit.x += side * FALL_SPEED_X * dt;
-      unit.place(Math.sin(progress * Math.PI) * FALL_HEIGHT, side * progress * 5);
-      unit.sprite.alpha = 1 - progress ** 3;
+      unit.fall(progress, side);
       return true;
     });
   }

@@ -1,15 +1,15 @@
-import type { Container, Text, Texture } from 'pixi.js';
+import type { Text } from 'pixi.js';
 import { config } from '../config';
 import { formationRadius, formationSlot } from '../utils/formation';
 import { createLabel } from '../utils/label';
 import { screenX, screenY } from '../utils/perspective';
+import type { GameSprites } from '../utils/sprites';
+import type { Layers } from './Actor';
 import type { Obstacle } from './Obstacle';
-import { FallenUnits, Unit } from './Unit';
+import { FallenUnits, Unit, type UnitAction } from './Unit';
 
 // Seconds without new losses before the crowd closes the gaps.
 const REFORM_DELAY = 0.3;
-
-export type CrowdAction = 'idle' | 'run' | 'fight' | 'cheer';
 
 export class Crowd {
   count = 0;
@@ -21,17 +21,18 @@ export class Crowd {
   private targetX = 0;
   private time = 0;
   private reformTimer = 0;
+  /** 0 keeps the count above the crowd, 1 moves it below. */
+  private labelShift = 0;
   private knights: Unit[] = [];
   private readonly fallen = new FallenUnits();
   private readonly label: Text;
 
   constructor(
-    private readonly texture: Texture,
-    private readonly layer: Container,
-    overlay: Container,
+    private readonly sprites: GameSprites,
+    private readonly layers: Layers,
   ) {
     this.label = createLabel('', 58);
-    overlay.addChild(this.label);
+    layers.overlay.addChild(this.label);
     this.applyGate(config.crowd.startCount);
   }
 
@@ -56,7 +57,8 @@ export class Crowd {
     this.count = newCount;
     const visible = Math.min(newCount, config.crowd.maxVisible);
     while (this.knights.length < visible) {
-      const knight = new Unit(this.texture, this.layer, this.x, this.forward);
+      const { knight: frames, shadow } = this.sprites;
+      const knight = new Unit(frames, shadow, this.layers, this.x, this.forward);
       knight.slot = this.knights.length;
       this.knights.push(knight);
     }
@@ -88,7 +90,7 @@ export class Crowd {
     this.lose(everyone ? this.count : Math.round(hits / this.visibleShare));
   }
 
-  update(dt: number, action: CrowdAction, distance: number): void {
+  update(dt: number, action: UnitAction, distance: number): void {
     const { followSpeed, formationSpeed, spacing } = config.crowd;
     this.time += dt;
     // Exponential smoothing gives the same motion at any frame rate.
@@ -105,23 +107,22 @@ export class Crowd {
       knight.x += (slotX - knight.x) * t;
       knight.z += (this.forward + slot.z - knight.z) * t;
       knight.size = Math.min(1, knight.size + dt * 5);
-      this.animate(knight, action);
+      knight.animate(action, this.time);
     });
     this.fallen.update(dt, distance);
 
     // The count no longer matters after the victory and would cover the princess.
     this.label.visible = this.count > 0 && action !== 'cheer';
-    const top = this.forward + this.radius;
-    this.label.position.set(screenX(this.x, top), screenY(top) - 120);
+    // In a fight the count goes below the crowd and does not cover the enemy.
+    const shift = action === 'attack' ? 1 : 0;
+    this.labelShift += (shift - this.labelShift) * (1 - Math.exp(-10 * dt));
+    const above = screenY(this.forward + this.radius) - 120;
+    const below = screenY(this.forward - this.radius) + 60;
+    this.label.position.set(
+      screenX(this.x, this.forward),
+      above + (below - above) * this.labelShift,
+    );
     this.label.scale.set(1 + (this.label.scale.x - 1) * Math.exp(-10 * dt));
-  }
-
-  private animate(knight: Unit, action: CrowdAction): void {
-    const step = Math.sin(this.time * 13 + knight.phase);
-    if (action === 'run') knight.place(Math.abs(step) * 9, step * 0.07);
-    else if (action === 'fight') knight.place(Math.abs(step) * 12, step * 0.3);
-    else if (action === 'cheer') knight.place(Math.abs(step) * 34, 0);
-    else knight.place(0, 0);
   }
 
   private frontIndex(): number {
