@@ -2,7 +2,9 @@
 
 A playable ad in the crowd runner genre. Lead a squad of knights to the castle, pick the right gates, fight the skeletons and the boss, and rescue the princess.
 
-![Gameplay: gates, a fight with skeletons, the boss and the rescue](docs/screenshots.webp)
+**[▶ Play in the browser](https://xeniiasokolova.github.io/gate-runner/)**, on a phone or a computer. There is also a [version with the misclick layer](https://xeniiasokolova.github.io/gate-runner/misclick/).
+
+<img src="docs/preview.gif" width="270" alt="Gameplay from the first gate to the packshot">
 
 ## Highlights
 
@@ -13,6 +15,8 @@ A playable ad in the crowd runner genre. Lead a squad of knights to the castle, 
 - **Easy to reskin.** Balance, colors, texts and volume live in [src/settings.js](src/settings.js).
 
 Built with PixiJS 8, JavaScript, Vite and the Web Audio API.
+
+![Gates, a fight with skeletons, the boss and the rescue](docs/screenshots.webp)
 
 ## How it works
 
@@ -88,8 +92,13 @@ src/
   entities/    crowd, gates, enemies, castle, effects
   ui/          logo, buttons, misclick layer, text labels
   utils/       perspective and formation math
+docs/          cover, preview and screenshots
 tools/         developer scripts: builds for ad networks, sprite rendering
 ```
+
+## Publishing
+
+Every push to `main` builds the game and publishes it to GitHub Pages, see [.github/workflows/pages.yml](.github/workflows/pages.yml). The site also serves [portfolio.json](portfolio.json) with the description, cover and video preview for the portfolio page.
 
 ## Credits
 

@@ -1,0 +1,15 @@
+{
+  "id": "gate-runner",
+  "title": "Gate Runner",
+  "description": "Lead a squad of knights through the gates, beat the skeletons and the boss, and rescue the princess.",
+  "genre": "Crowd runner",
+  "technologies": ["PixiJS 8", "JavaScript", "Vite", "Web Audio API"],
+  "networks": ["AppLovin", "Unity", "Facebook", "Moloco", "Google", "Liftoff", "Vungle", "Mintegral", "TikTok"],
+  "orientations": ["portrait", "landscape"],
+  "sizeMb": 1.7,
+  "durationSeconds": 35,
+  "playUrl": "https://xeniiasokolova.github.io/gate-runner/",
+  "codeUrl": "https://github.com/xeniiasokolova/gate-runner",
+  "cover": "cover.webp",
+  "preview": "preview.mp4"
+}
