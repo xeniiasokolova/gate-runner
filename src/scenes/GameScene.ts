@@ -1,13 +1,26 @@
 import { Container } from 'pixi.js';
 import { config } from '../config';
-import { Crowd } from '../entities/Crowd';
+import { Boss } from '../entities/Boss';
+import { Castle } from '../entities/Castle';
+import { Crowd, type CrowdAction } from '../entities/Crowd';
 import { applyEffect, GatePair } from '../entities/GatePair';
 import { Obstacle } from '../entities/Obstacle';
 import { Road, Trees } from '../entities/Road';
+import { Squad } from '../entities/Squad';
 import { createLabel } from '../utils/label';
 import type { GameTextures } from '../utils/textures';
 
-type State = 'ready' | 'running' | 'win' | 'lose';
+export type GameResult = 'win' | 'lose';
+type State = 'ready' | 'running' | 'squadFight' | 'bossFight' | GameResult;
+
+const CROWD_ACTIONS: Record<State, CrowdAction> = {
+  ready: 'idle',
+  running: 'run',
+  squadFight: 'fight',
+  bossFight: 'fight',
+  win: 'cheer',
+  lose: 'idle',
+};
 
 export class GameScene {
   readonly view = new Container();
@@ -20,26 +33,31 @@ export class GameScene {
   private readonly overlay = new Container();
   private readonly road = new Road();
   private readonly trees: Trees;
+  private readonly castle: Castle;
+  private readonly squad: Squad;
+  private readonly boss: Boss;
   private readonly gates = config.gates.map((data) => new GatePair(data));
   private readonly obstacles = config.obstacles.map((data) => new Obstacle(data));
   private readonly hint = createLabel(config.texts.hint, 64);
   private time = 0;
-  private endedAt = 0;
+  private endTimer = 0;
 
-  constructor(textures: GameTextures) {
+  /** onEnd is called once, after the final animation. */
+  constructor(
+    textures: GameTextures,
+    private readonly onEnd: (result: GameResult) => void,
+  ) {
     this.view.addChild(this.road.view, this.world, this.overlay);
     this.trees = new Trees(textures.tree, this.world);
+    this.castle = new Castle(textures.castle, textures.princess, this.world);
     this.world.addChild(...this.gates.map((g) => g.view), ...this.obstacles.map((o) => o.view));
+    this.squad = new Squad(textures.skeleton, this.world, this.overlay);
+    this.boss = new Boss(textures.boss, this.world, this.overlay);
     this.crowd = new Crowd(textures.knight, this.world, this.overlay);
 
     this.hint.position.set(config.design.width / 2, config.camera.crowdY + 130);
     this.overlay.addChild(this.hint);
     this.update(0);
-  }
-
-  /** A short delay protects the result screen from an accidental tap. */
-  get canRestart(): boolean {
-    return (this.state === 'win' || this.state === 'lose') && this.time - this.endedAt > 0.6;
   }
 
   start(): void {
@@ -54,40 +72,66 @@ export class GameScene {
 
   update(dt: number): void {
     this.time += dt;
-    const running = this.state === 'running';
-    const distance = running ? config.run.speed * dt : 0;
+    const distance = this.state === 'running' ? config.run.speed * dt : 0;
     this.travelled += distance;
 
     this.road.update(this.travelled);
     this.trees.update(distance);
+    this.castle.update(dt, distance);
     for (const obstacle of this.obstacles) obstacle.update(this.travelled);
-    this.crowd.update(dt, running, distance);
+    this.squad.update(dt, distance);
+    this.boss.update(dt, distance);
+    this.crowd.update(dt, CROWD_ACTIONS[this.state], distance);
 
-    if (running) this.checkContacts();
+    this.updateState(dt);
     for (const gate of this.gates) gate.update(this.travelled, dt);
 
     this.hint.x = config.design.width / 2 + Math.sin(this.time * 4) * 40;
   }
 
-  private checkContacts(): void {
+  private updateState(dt: number): void {
+    switch (this.state) {
+      case 'running':
+        this.checkRoad();
+        break;
+      case 'squadFight':
+        this.squad.fight(dt, this.crowd);
+        if (this.squad.defeated) this.state = 'running';
+        break;
+      case 'bossFight':
+        this.boss.fight(dt, this.crowd);
+        if (this.boss.defeated) {
+          this.castle.releasePrincess();
+          this.finish('win');
+        }
+        break;
+      case 'win':
+      case 'lose':
+        this.waitForEnd(dt, this.state);
+        return;
+    }
+    if (this.crowd.count === 0) this.finish('lose');
+  }
+
+  private checkRoad(): void {
     for (const gate of this.gates) {
       if (!gate.isReached(this.travelled)) continue;
       this.crowd.setCount(applyEffect(this.crowd.count, gate.pass(this.crowd.x)));
     }
     for (const obstacle of this.obstacles) this.crowd.collide(obstacle);
 
-    if (this.crowd.count === 0) this.finish('lose');
-    else if (this.travelled >= config.run.length) this.finish('win');
+    if (this.squad.meets(this.crowd)) this.state = 'squadFight';
+    else if (this.boss.meets(this.crowd)) this.state = 'bossFight';
   }
 
-  // Temporary ending until the final battle is added.
-  private finish(state: 'win' | 'lose'): void {
-    this.state = state;
-    this.endedAt = this.time;
-    const title = createLabel(config.texts[state], 100);
-    title.position.set(config.design.width / 2, 430);
-    const restart = createLabel(config.texts.restart, 48);
-    restart.position.set(config.design.width / 2, 540);
-    this.overlay.addChild(title, restart);
+  private finish(result: GameResult): void {
+    this.state = result;
+    this.endTimer = result === 'win' ? config.endCard.delayWin : config.endCard.delayLose;
+  }
+
+  private waitForEnd(dt: number, result: GameResult): void {
+    if (this.endTimer <= 0) return;
+    this.endTimer -= dt;
+    if (this.endTimer <= 0) this.onEnd(result);
   }
 }

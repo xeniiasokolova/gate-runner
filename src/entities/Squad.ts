@@ -1,0 +1,90 @@
+import type { Container, Text, Texture } from 'pixi.js';
+import { config } from '../config';
+import { formationRadius, formationSlot } from '../utils/formation';
+import { createLabel } from '../utils/label';
+import { screenX, screenY } from '../utils/perspective';
+import type { Crowd } from './Crowd';
+import { FallenUnits, Unit } from './Unit';
+
+/** Skeletons that block the road and trade one for one with the knights. */
+export class Squad {
+  private z = config.squad.z;
+  private x = 0;
+  private time = 0;
+  private killTimer = 0;
+  private readonly units: Unit[] = [];
+  private readonly fallen = new FallenUnits();
+  private readonly label: Text;
+
+  constructor(texture: Texture, layer: Container, overlay: Container) {
+    for (let i = 0; i < config.squad.count; i++) {
+      const slot = formationSlot(i, config.squad.spacing);
+      const unit = new Unit(texture, layer, slot.x, this.z + slot.z);
+      unit.size = 1;
+      this.units.push(unit);
+    }
+    this.label = createLabel(String(this.units.length), 58);
+    this.label.style.fill = config.colors.gateBad;
+    this.label.style.stroke = { color: config.colors.text, width: 8, join: 'round' };
+    overlay.addChild(this.label);
+  }
+
+  get defeated(): boolean {
+    return this.units.length === 0;
+  }
+
+  meets(crowd: Crowd): boolean {
+    return !this.defeated && this.z < crowd.radius + this.radius + 60;
+  }
+
+  /** One fight step. The skeletons run into the crowd wherever it stands. */
+  fight(dt: number, crowd: Crowd): void {
+    const t = 1 - Math.exp(-5 * dt);
+    this.x += (crowd.x - this.x) * t;
+    this.z += (crowd.radius * 0.7 + this.radius * 0.5 - this.z) * t;
+
+    this.killTimer += dt * config.squad.killsPerSecond;
+    while (this.killTimer >= 1 && !this.defeated && crowd.count > 0) {
+      this.killTimer -= 1;
+      crowd.setCount(crowd.count - 1);
+      this.dropFront();
+    }
+  }
+
+  update(dt: number, distance: number): void {
+    this.time += dt;
+    this.z -= distance;
+    const visible = this.z < config.camera.drawDistance;
+    const t = 1 - Math.exp(-9 * dt);
+
+    this.units.forEach((unit, i) => {
+      const slot = formationSlot(i, config.squad.spacing);
+      unit.z -= distance;
+      unit.x += (this.x + slot.x - unit.x) * t;
+      unit.z += (this.z + slot.z - unit.z) * t;
+      unit.sprite.visible = visible;
+      const step = Math.sin(this.time * 9 + unit.phase);
+      unit.place(Math.abs(step) * 8, step * 0.12);
+    });
+    this.fallen.update(dt, distance);
+
+    // Far away the number would only be noise.
+    this.label.visible = this.z < 2000 && !this.defeated;
+    const top = this.z + this.radius;
+    this.label.position.set(screenX(this.x, top), screenY(top) - 100);
+  }
+
+  private get radius(): number {
+    return formationRadius(this.units.length, config.squad.spacing);
+  }
+
+  private dropFront(): void {
+    let front = 0;
+    this.units.forEach((unit, i) => {
+      if (unit.z < this.units[front].z) front = i;
+    });
+    const [unit] = this.units.splice(front, 1);
+    this.fallen.add(unit);
+    this.label.text = String(this.units.length);
+  }
+}

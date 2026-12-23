@@ -1,29 +1,22 @@
-import { Container, Sprite, type Text, type Texture } from 'pixi.js';
+import type { Container, Text, Texture } from 'pixi.js';
 import { config } from '../config';
+import { formationRadius, formationSlot } from '../utils/formation';
 import { createLabel } from '../utils/label';
-import { scaleAt, screenX, screenY } from '../utils/perspective';
+import { screenX, screenY } from '../utils/perspective';
 import type { Obstacle } from './Obstacle';
+import { FallenUnits, Unit } from './Unit';
 
-type Knight = {
-  sprite: Sprite;
-  x: number;
-  z: number;
-  /** Desynchronizes running steps. */
-  phase: number;
-  /** Grows from 0 to 1 when the knight appears. */
-  size: number;
-};
-
-const GOLDEN_ANGLE = Math.PI * (3 - Math.sqrt(5));
-const FALL_TIME = 0.45;
+export type CrowdAction = 'idle' | 'run' | 'fight' | 'cheer';
 
 export class Crowd {
   count = 0;
   x = 0;
+  /** Lets the crowd step forward while the road stands still. */
+  forward = 0;
   private targetX = 0;
   private time = 0;
-  private knights: Knight[] = [];
-  private fallen: { knight: Knight; age: number }[] = [];
+  private knights: Unit[] = [];
+  private readonly fallen = new FallenUnits();
   private readonly label: Text;
 
   constructor(
@@ -36,16 +29,26 @@ export class Crowd {
     this.setCount(config.crowd.startCount);
   }
 
+  get radius(): number {
+    return formationRadius(this.knights.length, config.crowd.spacing);
+  }
+
   move(deltaX: number): void {
     const limit = config.road.halfWidth - Math.max(40, this.radius * 0.6);
     this.targetX = Math.min(limit, Math.max(-limit, this.targetX + deltaX));
   }
 
+  moveToCenter(): void {
+    this.targetX = 0;
+  }
+
   setCount(count: number): void {
-    this.count = count;
-    const visible = Math.min(count, config.crowd.maxVisible);
-    while (this.knights.length < visible) this.spawn();
-    while (this.knights.length > visible) this.drop(this.knights.length - 1);
+    this.count = Math.max(0, count);
+    const visible = Math.min(this.count, config.crowd.maxVisible);
+    while (this.knights.length < visible) {
+      this.knights.push(new Unit(this.texture, this.layer, this.x, this.forward));
+    }
+    while (this.knights.length > visible) this.drop(this.frontIndex());
     this.showCount();
     // A large crowd has less room to the sides, so apply the new limit.
     this.move(0);
@@ -60,10 +63,10 @@ export class Crowd {
       this.drop(i);
       hits++;
     }
-    if (hits > 0) this.setCount(Math.max(0, Math.round(this.count - hits * weight)));
+    if (hits > 0) this.setCount(Math.round(this.count - hits * weight));
   }
 
-  update(dt: number, running: boolean, distance: number): void {
+  update(dt: number, action: CrowdAction, distance: number): void {
     const { followSpeed, formationSpeed, spacing } = config.crowd;
     this.time += dt;
     // Exponential smoothing gives the same motion at any frame rate.
@@ -72,63 +75,41 @@ export class Crowd {
     const edge = config.road.halfWidth - 20;
 
     this.knights.forEach((knight, i) => {
-      // Sunflower pattern: evenly fills a circle for any number of knights.
-      const radius = spacing * Math.sqrt(i);
-      const slotX = this.x + Math.cos(i * GOLDEN_ANGLE) * radius;
-      const slotZ = Math.sin(i * GOLDEN_ANGLE) * radius;
-      knight.x += (Math.min(edge, Math.max(-edge, slotX)) - knight.x) * t;
-      knight.z += (slotZ - knight.z) * t;
+      const slot = formationSlot(i, spacing);
+      const slotX = Math.min(edge, Math.max(-edge, this.x + slot.x));
+      knight.x += (slotX - knight.x) * t;
+      knight.z += (this.forward + slot.z - knight.z) * t;
       knight.size = Math.min(1, knight.size + dt * 5);
-
-      const step = running ? this.time * 13 + knight.phase : 0;
-      this.place(knight, running ? Math.abs(Math.sin(step)) * 9 : 0);
-      knight.sprite.rotation = Math.sin(step) * 0.07;
+      this.animate(knight, action);
     });
+    this.fallen.update(dt, distance);
 
-    this.updateFallen(dt, distance);
-
-    const top = Math.max(0, this.radius);
+    // The count no longer matters after the victory and would cover the princess.
+    this.label.visible = this.count > 0 && action !== 'cheer';
+    const top = this.forward + this.radius;
     this.label.position.set(screenX(this.x, top), screenY(top) - 120);
     this.label.scale.set(1 + (this.label.scale.x - 1) * Math.exp(-10 * dt));
   }
 
-  private get radius(): number {
-    return config.crowd.spacing * Math.sqrt(this.knights.length);
+  private animate(knight: Unit, action: CrowdAction): void {
+    const step = Math.sin(this.time * 13 + knight.phase);
+    if (action === 'run') knight.place(Math.abs(step) * 9, step * 0.07);
+    else if (action === 'fight') knight.place(Math.abs(step) * 12, step * 0.3);
+    else if (action === 'cheer') knight.place(Math.abs(step) * 34, 0);
+    else knight.place(0, 0);
   }
 
-  private spawn(): void {
-    const sprite = new Sprite({ texture: this.texture, anchor: { x: 0.5, y: 1 } });
-    this.layer.addChild(sprite);
-    this.knights.push({ sprite, x: this.x, z: 0, phase: Math.random() * Math.PI, size: 0 });
+  private frontIndex(): number {
+    let front = 0;
+    this.knights.forEach((knight, i) => {
+      if (knight.z > this.knights[front].z) front = i;
+    });
+    return front;
   }
 
   private drop(index: number): void {
     const [knight] = this.knights.splice(index, 1);
-    this.fallen.push({ knight, age: 0 });
-  }
-
-  /** Fallen knights tip over, fade out and stay behind with the road. */
-  private updateFallen(dt: number, distance: number): void {
-    this.fallen = this.fallen.filter((item) => {
-      item.age += dt;
-      const progress = item.age / FALL_TIME;
-      if (progress >= 1) {
-        item.knight.sprite.destroy();
-        return false;
-      }
-      item.knight.z = Math.max(-500, item.knight.z - distance);
-      this.place(item.knight, Math.sin(progress * Math.PI) * 50);
-      item.knight.sprite.rotation = progress * 1.6;
-      item.knight.sprite.alpha = 1 - progress;
-      return true;
-    });
-  }
-
-  private place(knight: Knight, jump: number): void {
-    const scale = scaleAt(knight.z);
-    knight.sprite.position.set(screenX(knight.x, knight.z), screenY(knight.z) - jump * scale);
-    knight.sprite.scale.set(scale * knight.size);
-    knight.sprite.zIndex = -knight.z;
+    this.fallen.add(knight);
   }
 
   private showCount(): void {
@@ -136,6 +117,5 @@ export class Crowd {
     if (this.label.text === text) return;
     this.label.text = text;
     this.label.scale.set(1.5);
-    this.label.visible = this.count > 0;
   }
 }

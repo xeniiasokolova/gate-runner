@@ -41,6 +41,21 @@ export const config = {
     gateBad: '#f04438',
     obstacle: '#8e2f3f',
     obstacleSpike: '#d7dce5',
+    bone: '#efe9d6',
+    boneShadow: '#4b3f5c',
+    bossArmor: '#6a3fa0',
+    castleWall: '#b9bfce',
+    castleTower: '#a3aabd',
+    castleRoof: '#d6455a',
+    castleDoor: '#5b3a24',
+    princessDress: '#ff7eb6',
+    princessHair: '#ffd257',
+    skin: '#ffd9b8',
+    healthBar: '#f04438',
+    healthBarBack: '#1c2440',
+    ctaButton: '#35c759',
+    ctaButtonEdge: '#1f8f3b',
+    overlay: '#10162e',
     text: '#ffffff',
     textOutline: '#1c2440',
   },
@@ -48,9 +63,11 @@ export const config = {
   texts: {
     font: 'Arial, Helvetica, sans-serif',
     hint: '◄  DRAG  ►',
-    win: 'FINISH!',
-    lose: 'TRY AGAIN',
-    restart: 'Tap to restart',
+    title: 'GATE RUNNER',
+    win: 'PRINCESS SAVED!',
+    lose: 'SO CLOSE!',
+    cta: 'PLAY NOW',
+    replay: '↻ Replay',
   },
 
   // World units: x is measured from the road center, z is the distance ahead.
@@ -65,7 +82,7 @@ export const config = {
 
   road: { halfWidth: 300, stripeLength: 220, treeCount: 36 },
 
-  run: { speed: 600, length: 12500 },
+  run: { speed: 600 },
 
   crowd: {
     startCount: 1,
@@ -84,6 +101,31 @@ export const config = {
   },
 
   gates,
+  // Skeletons on the road. Each one takes a single knight down with it.
+  squad: { z: 12300, count: 15, spacing: 24, killsPerSecond: 10 },
+
+  boss: {
+    z: 14100,
+    health: 100,
+    // Damage per second from one knight. Only the front ones can reach the boss.
+    knightDamage: 1,
+    maxAttackers: 20,
+    // Every swing knocks out several knights.
+    swingInterval: 0.8,
+    swingKills: 4,
+    barWidth: 300,
+  },
+
+  // Distance from the boss to the castle.
+  castleOffset: 550,
+
+  endCard: {
+    // Seconds between the end of the game and the end card.
+    delayWin: 2.2,
+    delayLose: 1,
+    storeUrl: 'https://github.com/xeniiasokolova/gate-runner',
+  },
+
   gateHeight: 210,
   obstacles,
   obstacleDepth: 50,

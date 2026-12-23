@@ -1,6 +1,7 @@
 import { Application, Container } from 'pixi.js';
 import { config } from './config';
-import { GameScene } from './scenes/GameScene';
+import { EndCard } from './scenes/EndCard';
+import { GameScene, type GameResult } from './scenes/GameScene';
 import { setupDrag } from './utils/drag';
 import { setupLayout } from './utils/layout';
 import { createTextures } from './utils/textures';
@@ -27,10 +28,18 @@ async function start(): Promise<void> {
 
   const textures = createTextures(app.renderer);
   let game: GameScene;
+  let endCard: EndCard | null = null;
+
+  const showEndCard = (result: GameResult) => {
+    endCard = new EndCard(result, newGame);
+    root.addChild(endCard.view);
+  };
 
   const newGame = () => {
     game?.view.destroy({ children: true });
-    game = new GameScene(textures);
+    endCard?.view.destroy({ children: true });
+    endCard = null;
+    game = new GameScene(textures, showEndCard);
     root.addChild(game.view);
     // Lets the browser console inspect the game, removed from the final build.
     if (import.meta.env.DEV) Object.assign(window, { game });
@@ -38,14 +47,15 @@ async function start(): Promise<void> {
   newGame();
 
   setupDrag(app.canvas, root, {
-    onPress: () => {
-      if (game.canRestart) newGame();
-      else game.start();
-    },
+    onPress: () => game.start(),
     onDrag: (deltaX) => game.drag(deltaX),
   });
 
-  app.ticker.add((ticker) => game.update(ticker.deltaMS / 1000));
+  app.ticker.add((ticker) => {
+    const dt = ticker.deltaMS / 1000;
+    game.update(dt);
+    endCard?.update(dt);
+  });
 
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) app.ticker.stop();
