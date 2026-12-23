@@ -21,6 +21,8 @@ export class Unit {
     this.x = x;
     this.z = z;
     this.actor = new Actor(frames.idle[0], shadow, layers, 0.62);
+    // Without this the unit stays in the screen corner until its first update.
+    this.actor.place(x, z, { scale: this.size });
   }
 
   animate(action, time) {
