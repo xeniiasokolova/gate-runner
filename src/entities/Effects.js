@@ -1,43 +1,24 @@
-import { Container, Graphics, type Renderer, Sprite, type Text, type Texture } from 'pixi.js';
+import { Container, Graphics, Sprite } from 'pixi.js';
 import { config } from '../config';
 import { createLabel } from '../utils/label';
 import { scaleAt, screenX, screenY } from '../utils/perspective';
 
-type Particle = {
-  sprite: Sprite;
-  age: number;
-  life: number;
-  speedX: number;
-  speedY: number;
-  gravity: number;
-  spin: number;
-  size: number;
-};
-
-type BurstOptions = {
-  count: number;
-  colors: string[];
-  speed: number;
-  size: number;
-  life?: number;
-  gravity?: number;
-  /** Extra vertical speed, negative goes up. */
-  lift?: number;
-  shape?: 'circle' | 'paper';
-};
-
 const MAX_PARTICLES = 260;
 const POPUP_TIME = 0.9;
 
-export type EffectTextures = { circle: Texture; paper: Texture };
-
-export function createEffectTextures(renderer: Renderer): EffectTextures {
-  const render = (graphics: Graphics) => {
+export function createEffectTextures(renderer) {
+  const render = (graphics) => {
     const texture = renderer.generateTexture({ target: graphics, resolution: 2, antialias: true });
     graphics.destroy();
     return texture;
   };
+  // Several faint circles on top of each other give a soft edge.
+  const puff = new Graphics();
+  for (let radius = 10; radius >= 2; radius -= 1) {
+    puff.ellipse(0, 0, radius, radius * 0.6).fill({ color: '#ffffff', alpha: 0.09 });
+  }
   return {
+    puff: render(puff),
     circle: render(new Graphics().circle(0, 0, 10).fill('#ffffff')),
     paper: render(new Graphics().rect(0, 0, 16, 10).fill('#ffffff')),
   };
@@ -45,28 +26,33 @@ export function createEffectTextures(renderer: Renderer): EffectTextures {
 
 /** Particles, flying numbers and the camera shake. */
 export class Effects {
-  readonly view = new Container();
-  private particles: Particle[] = [];
-  private readonly pool: Sprite[] = [];
-  private popups: { label: Text; age: number }[] = [];
-  private shakePower = 0;
-  private confettiTime = 0;
-  private dustTimer = 0;
+  view = new Container();
+  particles = [];
+  pool = [];
+  popups = [];
+  shakePower = 0;
+  confettiTime = 0;
+  dustTimer = 0;
 
-  constructor(private readonly textures: EffectTextures) {}
+  constructor(textures) {
+    this.textures = textures;
+  }
 
-  shake(power: number): void {
+  shake(power) {
     this.shakePower = Math.max(this.shakePower, power);
   }
 
   /** Offset of the whole scene for the current frame. */
-  get shakeOffset(): { x: number; y: number } {
+  get shakeOffset() {
     const random = () => (Math.random() * 2 - 1) * this.shakePower;
     return { x: random(), y: random() };
   }
 
-  /** A burst at a point on the road, height is measured above the ground. */
-  burst(x: number, z: number, height: number, options: BurstOptions): void {
+  /**
+   * A burst at a point on the road, height is measured above the ground.
+   * lift is extra vertical speed, negative goes up.
+   */
+  burst(x, z, height, options) {
     const scale = scaleAt(z);
     const { count, colors, speed, size, lift = 0 } = options;
     for (let i = 0; i < count; i++) {
@@ -84,7 +70,7 @@ export class Effects {
     }
   }
 
-  popup(text: string, x: number, z: number, height: number, color: string, fontSize = 90): void {
+  popup(text, x, z, height, color, fontSize = 90) {
     const label = createLabel(text, fontSize);
     label.style.fill = color;
     label.position.set(screenX(x, z), screenY(z) - height * scaleAt(z));
@@ -92,12 +78,12 @@ export class Effects {
     this.popups.push({ label, age: 0 });
   }
 
-  confetti(duration: number): void {
+  confetti(duration) {
     this.confettiTime = duration;
   }
 
   /** Dust from under the feet of the running crowd. */
-  dust(dt: number, x: number, radius: number): void {
+  dust(dt, x, radius) {
     this.dustTimer += dt * Math.min(40, 8 + radius * 0.2);
     while (this.dustTimer > 1) {
       this.dustTimer -= 1;
@@ -109,14 +95,14 @@ export class Effects {
         speedX: (Math.random() - 0.5) * 60,
         speedY: 260,
         gravity: -200,
-        life: 0.45,
-        size: 1.1 + Math.random() * 0.9,
-        shape: 'circle',
+        life: 0.35,
+        size: 0.7 + Math.random() * 0.7,
+        shape: 'puff',
       });
     }
   }
 
-  update(dt: number): void {
+  update(dt) {
     this.shakePower *= Math.exp(-9 * dt);
     if (this.shakePower < 0.3) this.shakePower = 0;
 
@@ -159,7 +145,7 @@ export class Effects {
     });
   }
 
-  private emitConfetti(): void {
+  emitConfetti() {
     const { confetti } = config.colors;
     this.emit(Math.random() * config.design.width, 120 + Math.random() * 120, {
       color: confetti[Math.floor(Math.random() * confetti.length)],
@@ -172,14 +158,7 @@ export class Effects {
     });
   }
 
-  private emit(
-    x: number,
-    y: number,
-    options: Pick<Particle, 'speedX' | 'speedY' | 'gravity' | 'life' | 'size'> & {
-      color: string;
-      shape: keyof EffectTextures;
-    },
-  ): void {
+  emit(x, y, options) {
     if (this.particles.length >= MAX_PARTICLES) return;
     const { color, shape, ...motion } = options;
     let sprite = this.pool.pop();
@@ -192,9 +171,11 @@ export class Effects {
     sprite.tint = color;
     sprite.visible = true;
     sprite.alpha = 1;
-    sprite.rotation = Math.random() * Math.PI;
+    // Dust lies flat along the ground, everything else spins.
+    const flat = shape === 'puff';
+    sprite.rotation = flat ? 0 : Math.random() * Math.PI;
     sprite.scale.set(motion.size);
     sprite.position.set(x, y);
-    this.particles.push({ sprite, age: 0, spin: (Math.random() - 0.5) * 12, ...motion });
+    this.particles.push({ sprite, age: 0, spin: flat ? 0 : (Math.random() - 0.5) * 12, ...motion });
   }
 }

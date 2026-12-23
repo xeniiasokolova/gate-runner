@@ -5,8 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "typecheck": "tsc",
-    "build": "tsc && vite build",
+    "build": "vite build",
     "preview": "vite preview",
     "sprites": "node tools/render-sprites.mjs"
   },
@@ -16,7 +15,6 @@
   "devDependencies": {
     "playwright-core": "^1.66.1",
     "three": "^0.188.0",
-    "typescript": "^7.1.2",
     "vite": "^8.4.5",
     "vite-plugin-singlefile": "^2.3.4"
   }

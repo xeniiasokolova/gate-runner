@@ -1,14 +1,14 @@
 import { Application, Container } from 'pixi.js';
 import { config } from './config';
 import { EndCard } from './scenes/EndCard';
-import { GameScene, type GameResult } from './scenes/GameScene';
+import { GameScene } from './scenes/GameScene';
 import { setupDrag } from './utils/drag';
 import { setupLayout } from './utils/layout';
 import { sound } from './utils/sound';
 import { loadSprites } from './utils/sprites';
 
-async function start(): Promise<void> {
-  const host = document.querySelector<HTMLDivElement>('#app');
+async function start() {
+  const host = document.querySelector('#app');
   if (!host) throw new Error('#app element is missing');
 
   const app = new Application();
@@ -29,10 +29,10 @@ async function start(): Promise<void> {
 
   void sound.load();
   const sprites = await loadSprites(app.renderer);
-  let game: GameScene;
-  let endCard: EndCard | null = null;
+  let game;
+  let endCard = null;
 
-  const showEndCard = (result: GameResult) => {
+  const showEndCard = (result) => {
     endCard = new EndCard(result, newGame);
     root.addChild(endCard.view);
   };

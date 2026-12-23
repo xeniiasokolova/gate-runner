@@ -1,5 +1,5 @@
-import { type Container, Sprite, type Texture } from 'pixi.js';
-import { config, type ObstacleConfig } from '../config';
+import { Sprite } from 'pixi.js';
+import { config } from '../config';
 import { scaleAt, screenX, screenY } from '../utils/perspective';
 
 // Width of the picture in the atlas.
@@ -7,16 +7,8 @@ const TEXTURE_WIDTH = 212;
 
 /** Spiked log. Removes only the knights that touch it. */
 export class Obstacle {
-  private readonly view: Sprite;
-  x: number;
-  z: number;
-  readonly halfWidth: number;
-
-  constructor(
-    private readonly data: ObstacleConfig,
-    texture: Texture,
-    layer: Container,
-  ) {
+  constructor(data, texture, layer) {
+    this.data = data;
     this.x = data.x;
     this.z = data.z;
     this.halfWidth = data.width / 2;
@@ -24,7 +16,7 @@ export class Obstacle {
     layer.addChild(this.view);
   }
 
-  update(travelled: number): void {
+  update(travelled) {
     this.z = this.data.z - travelled;
     this.view.visible = this.z < config.camera.drawDistance && this.z > -500;
     if (!this.view.visible) return;
@@ -36,7 +28,7 @@ export class Obstacle {
     this.view.zIndex = -this.z;
   }
 
-  touches(x: number, z: number): boolean {
+  touches(x, z) {
     return (
       Math.abs(this.z - z) < config.obstacleDepth && Math.abs(this.x - x) < this.halfWidth + 10
     );

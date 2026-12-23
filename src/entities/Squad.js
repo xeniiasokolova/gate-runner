@@ -1,26 +1,21 @@
-import type { Text } from 'pixi.js';
-import { config, type SquadConfig } from '../config';
+import { config } from '../config';
 import { closeGaps, formationRadius, formationSlot } from '../utils/formation';
 import { createLabel } from '../utils/label';
 import { screenX, screenY } from '../utils/perspective';
 import { sound } from '../utils/sound';
-import type { GameSprites } from '../utils/sprites';
-import type { Layers } from './Actor';
-import type { Crowd } from './Crowd';
 import { FallenUnits, Unit } from './Unit';
 
 /** Skeletons that block the road and trade one for one with the knights. */
 export class Squad {
-  private z: number;
-  private x = 0;
-  private time = 0;
-  private killTimer = 0;
-  private fighting = false;
-  private readonly units: Unit[] = [];
-  private readonly fallen = new FallenUnits();
-  private readonly label: Text;
+  x = 0;
+  time = 0;
+  killTimer = 0;
+  fighting = false;
+  units = [];
+  fallen = new FallenUnits();
 
-  constructor(data: SquadConfig, sprites: GameSprites, private readonly layers: Layers) {
+  constructor(data, sprites, layers) {
+    this.layers = layers;
     this.z = data.z;
     for (let i = 0; i < data.count; i++) {
       const slot = formationSlot(i, config.squadSpacing);
@@ -36,16 +31,16 @@ export class Squad {
     layers.overlay.addChild(this.label);
   }
 
-  get defeated(): boolean {
+  get defeated() {
     return this.units.length === 0;
   }
 
-  meets(crowd: Crowd): boolean {
+  meets(crowd) {
     return !this.defeated && this.z < crowd.radius + this.radius + 60;
   }
 
   /** One fight step. The skeletons run into the crowd wherever it stands. */
-  fight(dt: number, crowd: Crowd): void {
+  fight(dt, crowd) {
     this.fighting = true;
     const t = 1 - Math.exp(-5 * dt);
     this.x += (crowd.x - this.x) * t;
@@ -59,7 +54,7 @@ export class Squad {
     }
   }
 
-  update(dt: number, distance: number): void {
+  update(dt, distance) {
     this.time += dt;
     this.z -= distance;
     const visible = this.z < config.camera.drawDistance;
@@ -83,11 +78,11 @@ export class Squad {
     this.label.position.set(screenX(this.x, top), screenY(top) - 100);
   }
 
-  private get radius(): number {
+  get radius() {
     return formationRadius(this.units.length, config.squadSpacing);
   }
 
-  private dropFront(): void {
+  dropFront() {
     let front = 0;
     this.units.forEach((unit, i) => {
       if (unit.z < this.units[front].z) front = i;

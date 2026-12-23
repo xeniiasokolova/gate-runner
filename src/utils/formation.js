@@ -1,7 +1,7 @@
 const GOLDEN_ANGLE = Math.PI * (3 - Math.sqrt(5));
 
 /** Sunflower pattern: evenly fills a circle for any number of units. */
-export function formationSlot(index: number, spacing: number): { x: number; z: number } {
+export function formationSlot(index, spacing) {
   const radius = spacing * Math.sqrt(index);
   return {
     x: Math.cos(index * GOLDEN_ANGLE) * radius,
@@ -9,7 +9,7 @@ export function formationSlot(index: number, spacing: number): { x: number; z: n
   };
 }
 
-export function formationRadius(count: number, spacing: number): number {
+export function formationRadius(count, spacing) {
   return spacing * Math.sqrt(count);
 }
 
@@ -17,7 +17,7 @@ export function formationRadius(count: number, spacing: number): number {
  * Fills the places of the lost units with the outermost ones.
  * Everyone else stays where they are, so the group shrinks calmly.
  */
-export function closeGaps(units: { slot: number }[]): void {
+export function closeGaps(units) {
   const taken = new Set(units.map((unit) => unit.slot));
   let free = 0;
   for (const unit of units) {

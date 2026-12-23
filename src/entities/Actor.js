@@ -1,46 +1,28 @@
-import { type Container, Sprite, type Texture } from 'pixi.js';
-import type { Effects } from './Effects';
+import { Sprite } from 'pixi.js';
 import { scaleAt, screenX, screenY } from '../utils/perspective';
-
-/** Shadows lie on the ground, so they are drawn below everything in the world. */
-export type Layers = {
-  world: Container;
-  shadows: Container;
-  overlay: Container;
-  effects: Effects;
-};
-
-type Pose = { jump?: number; rotation?: number; scale?: number };
 
 /** A picture standing on the road with a shadow under it. */
 export class Actor {
-  readonly sprite: Sprite;
-  private readonly shadow: Sprite;
-
   /** The anchor of the texture comes from the atlas and marks the ground point. */
-  constructor(
-    texture: Texture,
-    shadow: Texture,
-    layers: Layers,
-    private readonly shadowScale: number,
-  ) {
+  constructor(texture, shadow, layers, shadowScale) {
+    this.shadowScale = shadowScale;
     this.sprite = new Sprite(texture);
     this.shadow = new Sprite({ texture: shadow, anchor: 0.5 });
     layers.world.addChild(this.sprite);
     layers.shadows.addChild(this.shadow);
   }
 
-  set visible(value: boolean) {
+  set visible(value) {
     this.sprite.visible = value;
     this.shadow.visible = value;
   }
 
-  set alpha(value: number) {
+  set alpha(value) {
     this.sprite.alpha = value;
     this.shadow.alpha = value;
   }
 
-  place(x: number, z: number, { jump = 0, rotation = 0, scale = 1 }: Pose = {}): void {
+  place(x, z, { jump = 0, rotation = 0, scale = 1 } = {}) {
     const size = scaleAt(z) * scale;
     const groundX = screenX(x, z);
     const groundY = screenY(z);
@@ -52,7 +34,7 @@ export class Actor {
     this.shadow.scale.set(size * this.shadowScale);
   }
 
-  destroy(): void {
+  destroy() {
     this.sprite.destroy();
     this.shadow.destroy();
   }

@@ -1,7 +1,7 @@
 import { Text } from 'pixi.js';
 import { config } from '../config';
 
-export function createLabel(text: string, fontSize: number): Text {
+export function createLabel(text, fontSize) {
   return new Text({
     text,
     anchor: 0.5,

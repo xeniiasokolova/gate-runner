@@ -1,13 +1,9 @@
-import type { Text } from 'pixi.js';
 import { config } from '../config';
 import { closeGaps, formationRadius, formationSlot } from '../utils/formation';
 import { createLabel } from '../utils/label';
 import { screenX, screenY } from '../utils/perspective';
 import { sound } from '../utils/sound';
-import type { GameSprites } from '../utils/sprites';
-import type { Layers } from './Actor';
-import type { Obstacle } from './Obstacle';
-import { FallenUnits, Unit, type UnitAction } from './Unit';
+import { FallenUnits, Unit } from './Unit';
 
 // Seconds without new losses before the crowd closes the gaps.
 const REFORM_DELAY = 0.3;
@@ -18,41 +14,39 @@ export class Crowd {
   /** Lets the crowd step forward while the road stands still. */
   forward = 0;
   /** Share of the crowd that is drawn, below 1 when the sprites are capped. */
-  private visibleShare = 1;
-  private targetX = 0;
-  private time = 0;
-  private reformTimer = 0;
+  visibleShare = 1;
+  targetX = 0;
+  time = 0;
+  reformTimer = 0;
   /** Grows from 0 to 1 in a fight, when the crowd presses against the enemy. */
-  private pressure = 0;
+  pressure = 0;
   /** 0 keeps the count above the crowd, 1 moves it below. */
-  private labelShift = 0;
-  private knights: Unit[] = [];
-  private readonly fallen = new FallenUnits();
-  private readonly label: Text;
+  labelShift = 0;
+  knights = [];
+  fallen = new FallenUnits();
 
-  constructor(
-    private readonly sprites: GameSprites,
-    private readonly layers: Layers,
-  ) {
+  constructor(sprites, layers) {
+    this.sprites = sprites;
+    this.layers = layers;
     this.label = createLabel('', 58);
     layers.overlay.addChild(this.label);
     this.applyGate(config.crowd.startCount);
   }
 
-  get radius(): number {
+  get radius() {
     return formationRadius(this.knights.length, config.crowd.spacing);
   }
 
-  move(deltaX: number): void {
+  move(deltaX) {
     const limit = config.road.halfWidth - Math.max(40, this.radius * 0.6);
     this.targetX = Math.min(limit, Math.max(-limit, this.targetX + deltaX));
   }
 
-  moveToCenter(): void {
+  moveToCenter() {
     this.targetX = 0;
   }
 
-  applyGate(newCount: number): void {
+  applyGate(newCount) {
     if (newCount < this.count) {
       this.lose(this.count - newCount);
       return;
@@ -73,14 +67,14 @@ export class Crowd {
   }
 
   /** Losses only remove sprites, so a capped crowd never refills itself. */
-  lose(amount: number): void {
+  lose(amount) {
     this.count = Math.max(0, this.count - amount);
     const visible = Math.ceil(this.count * this.visibleShare);
     while (this.knights.length > visible) this.drop(this.frontIndex());
     this.showCount();
   }
 
-  collide(obstacle: Obstacle): void {
+  collide(obstacle) {
     let hits = 0;
     for (let i = this.knights.length - 1; i >= 0; i--) {
       if (!obstacle.touches(this.knights[i].x, this.knights[i].z)) continue;
@@ -96,7 +90,7 @@ export class Crowd {
     this.lose(everyone ? this.count : Math.round(hits / this.visibleShare));
   }
 
-  update(dt: number, action: UnitAction, distance: number): void {
+  update(dt, action, distance) {
     const { followSpeed, formationSpeed, spacing } = config.crowd;
     this.time += dt;
     // Exponential smoothing gives the same motion at any frame rate.
@@ -140,7 +134,7 @@ export class Crowd {
     this.label.scale.set(1 + (this.label.scale.x - 1) * Math.exp(-10 * dt));
   }
 
-  private frontIndex(): number {
+  frontIndex() {
     let front = 0;
     this.knights.forEach((knight, i) => {
       if (knight.z > this.knights[front].z) front = i;
@@ -148,7 +142,7 @@ export class Crowd {
     return front;
   }
 
-  private drop(index: number): void {
+  drop(index) {
     const [knight] = this.knights.splice(index, 1);
     this.fallen.add(knight);
     this.layers.effects.burst(knight.x, knight.z, 50, {
@@ -160,7 +154,7 @@ export class Crowd {
     });
   }
 
-  private showCount(): void {
+  showCount() {
     const text = String(this.count);
     if (this.label.text === text) return;
     this.label.text = text;

@@ -1,8 +1,7 @@
-import type { Application, Container } from 'pixi.js';
 import { config } from '../config';
 
 /** Fits the logical area into the screen, keeps proportions and centers it. */
-export function setupLayout(app: Application, root: Container): void {
+export function setupLayout(app, root) {
   const { width, height } = config.design;
 
   const layout = () => {

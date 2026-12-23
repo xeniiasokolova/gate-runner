@@ -1,18 +1,13 @@
-export type GateEffect = { op: 'add' | 'multiply'; value: number };
-export type GatePairConfig = { z: number; left: GateEffect; right: GateEffect };
-/** moveRange is how far the obstacle slides to each side, 0 keeps it still. */
-export type ObstacleConfig = { z: number; x: number; width: number; moveRange: number };
-
-export type SquadConfig = { z: number; count: number };
-
-const gates: GatePairConfig[] = [
+// Each gate changes the number of knights: op is 'add' or 'multiply'.
+const gates = [
   { z: 1900, left: { op: 'add', value: 10 }, right: { op: 'multiply', value: 5 } },
   { z: 4800, left: { op: 'multiply', value: 2 }, right: { op: 'add', value: 15 } },
   { z: 7600, left: { op: 'add', value: -10 }, right: { op: 'multiply', value: 3 } },
   { z: 10600, left: { op: 'add', value: 40 }, right: { op: 'multiply', value: 2 } },
 ];
 
-const obstacles: ObstacleConfig[] = [
+// moveRange is how far the obstacle slides to each side, 0 keeps it still.
+const obstacles = [
   { z: 3300, x: 0, width: 170, moveRange: 0 },
   { z: 6200, x: 0, width: 170, moveRange: 200 },
   { z: 9000, x: 170, width: 200, moveRange: 0 },
@@ -20,7 +15,7 @@ const obstacles: ObstacleConfig[] = [
 ];
 
 // Skeletons on the road. Each one takes a single knight down with it.
-const squads: SquadConfig[] = [
+const squads = [
   { z: 5500, count: 6 },
   { z: 8250, count: 10 },
   { z: 12300, count: 15 },

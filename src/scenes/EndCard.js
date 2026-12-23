@@ -3,18 +3,17 @@ import { config } from '../config';
 import { createLabel } from '../utils/label';
 import { sound } from '../utils/sound';
 import { openStore } from '../utils/store';
-import type { GameResult } from './GameScene';
 
 const FADE_TIME = 0.35;
 const BUTTON = { width: 440, height: 130 };
 
 /** Final screen with the call to action, shown over the stopped game. */
 export class EndCard {
-  readonly view = new Container({ alpha: 0 });
-  private readonly button = new Container();
-  private time = 0;
+  view = new Container({ alpha: 0 });
+  button = new Container();
+  time = 0;
 
-  constructor(result: GameResult, onReplay: () => void) {
+  constructor(result, onReplay) {
     const { colors, design, texts } = config;
     const centerX = design.width / 2;
 
@@ -49,14 +48,14 @@ export class EndCard {
     this.view.interactiveChildren = false;
   }
 
-  update(dt: number): void {
+  update(dt) {
     this.time += dt;
     this.view.alpha = Math.min(1, this.time / FADE_TIME);
     this.view.interactiveChildren = this.time > FADE_TIME;
     this.button.scale.set(1 + Math.sin(this.time * 5) * 0.04);
   }
 
-  private makeTappable(target: Container, onTap: () => void): void {
+  makeTappable(target, onTap) {
     target.eventMode = 'static';
     target.cursor = 'pointer';
     target.on('pointertap', () => {

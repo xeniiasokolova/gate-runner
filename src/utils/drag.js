@@ -1,14 +1,6 @@
-import type { Container } from 'pixi.js';
-
-type DragHandlers = {
-  onPress: () => void;
-  /** Horizontal distance since the previous event, in logical units. */
-  onDrag: (deltaX: number) => void;
-};
-
 /** The movement is relative, so the finger can start anywhere on the screen. */
-export function setupDrag(canvas: HTMLCanvasElement, root: Container, handlers: DragHandlers): void {
-  let activePointer: number | null = null;
+export function setupDrag(canvas, root, handlers) {
+  let activePointer = null;
   let lastX = 0;
 
   canvas.addEventListener('pointerdown', (event) => {
@@ -26,7 +18,7 @@ export function setupDrag(canvas: HTMLCanvasElement, root: Container, handlers: 
     lastX = event.clientX;
   });
 
-  const release = (event: PointerEvent) => {
+  const release = (event) => {
     if (event.pointerId === activePointer) activePointer = null;
   };
   canvas.addEventListener('pointerup', release);

@@ -1,6 +1,5 @@
 import { Container } from 'pixi.js';
 import { config } from '../config';
-import type { Layers } from '../entities/Actor';
 import { Boss } from '../entities/Boss';
 import { Castle } from '../entities/Castle';
 import { Crowd } from '../entities/Crowd';
@@ -9,15 +8,10 @@ import { applyEffect, effectText, GatePair, isBad } from '../entities/GatePair';
 import { Obstacle } from '../entities/Obstacle';
 import { Road, Trees } from '../entities/Road';
 import { Squad } from '../entities/Squad';
-import type { UnitAction } from '../entities/Unit';
 import { createLabel } from '../utils/label';
 import { sound } from '../utils/sound';
-import type { GameSprites } from '../utils/sprites';
 
-export type GameResult = 'win' | 'lose';
-type State = 'ready' | 'running' | 'squadFight' | 'bossFight' | GameResult;
-
-const CROWD_ACTIONS: Record<State, UnitAction> = {
+const CROWD_ACTIONS = {
   ready: 'idle',
   running: 'run',
   squadFight: 'attack',
@@ -27,30 +21,22 @@ const CROWD_ACTIONS: Record<State, UnitAction> = {
 };
 
 export class GameScene {
-  readonly view = new Container();
-  readonly crowd: Crowd;
-  state: State = 'ready';
+  view = new Container();
+  state = 'ready';
   travelled = 0;
 
-  private readonly effects: Effects;
-  private readonly road = new Road();
-  private readonly trees: Trees;
-  private readonly castle: Castle;
-  private readonly squads: Squad[];
-  private readonly boss: Boss;
-  private readonly gates = config.gates.map((data) => new GatePair(data));
-  private readonly obstacles: Obstacle[];
-  private readonly hint = createLabel(config.texts.hint, 64);
-  private time = 0;
-  private endTimer = 0;
+  road = new Road();
+  gates = config.gates.map((data) => new GatePair(data));
+  hint = createLabel(config.texts.hint, 64);
+  time = 0;
+  endTimer = 0;
 
   /** onEnd is called once, after the final animation. */
-  constructor(
-    sprites: GameSprites,
-    private readonly onEnd: (result: GameResult) => void,
-  ) {
+  constructor(sprites, onEnd) {
+    this.onEnd = onEnd;
     this.effects = new Effects(sprites.effects);
-    const layers: Layers = {
+    const layers = {
+      // Shadows lie on the ground, below everything in the world.
       shadows: new Container(),
       // Objects on the road, drawn from far to near.
       world: new Container({ sortableChildren: true }),
@@ -80,18 +66,18 @@ export class GameScene {
     this.update(0);
   }
 
-  start(): void {
+  start() {
     if (this.state !== 'ready') return;
     this.state = 'running';
     this.hint.visible = false;
     sound.startMusic();
   }
 
-  drag(deltaX: number): void {
+  drag(deltaX) {
     if (this.state === 'running') this.crowd.move(deltaX * config.input.sensitivity);
   }
 
-  update(dt: number): void {
+  update(dt) {
     this.time += dt;
     const distance = this.state === 'running' ? config.run.speed * dt : 0;
     this.travelled += distance;
@@ -114,7 +100,7 @@ export class GameScene {
     this.hint.x = config.design.width / 2 + Math.sin(this.time * 4) * 40;
   }
 
-  private updateState(dt: number): void {
+  updateState(dt) {
     switch (this.state) {
       case 'running':
         this.checkRoad();
@@ -137,14 +123,14 @@ export class GameScene {
     if (this.crowd.count === 0) this.finish('lose');
   }
 
-  private fightSquad(dt: number): void {
+  fightSquad(dt) {
     // Defeated squads are skipped, so the first one left is the one we met.
     const squad = this.squads.find((item) => !item.defeated);
     squad?.fight(dt, this.crowd);
     if (!squad || squad.defeated) this.state = 'running';
   }
 
-  private checkRoad(): void {
+  checkRoad() {
     for (const gate of this.gates) {
       if (!gate.isReached(this.travelled)) continue;
       this.passGate(gate);
@@ -155,7 +141,7 @@ export class GameScene {
     else if (this.boss.meets(this.crowd)) this.state = 'bossFight';
   }
 
-  private passGate(gate: GatePair): void {
+  passGate(gate) {
     const effect = gate.pass(this.crowd.x);
     this.crowd.applyGate(applyEffect(this.crowd.count, effect));
 
@@ -174,7 +160,7 @@ export class GameScene {
     sound.play(bad ? 'gateBad' : 'gateGood');
   }
 
-  private finish(result: GameResult): void {
+  finish(result) {
     this.state = result;
     sound.stopMusic();
     sound.play(result);
@@ -182,7 +168,7 @@ export class GameScene {
     this.endTimer = result === 'win' ? config.endCard.delayWin : config.endCard.delayLose;
   }
 
-  private waitForEnd(dt: number, result: GameResult): void {
+  waitForEnd(dt, result) {
     if (this.endTimer <= 0) return;
     this.endTimer -= dt;
     if (this.endTimer <= 0) this.onEnd(result);

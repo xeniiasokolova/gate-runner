@@ -1,27 +1,12 @@
-import { Graphics, type Renderer, Spritesheet, type SpritesheetData, Texture } from 'pixi.js';
+import { Graphics, Spritesheet, Texture } from 'pixi.js';
 import sceneryData from '../../assets/scenery.json';
 import sceneryImage from '../../assets/scenery.webp';
 import unitsData from '../../assets/units.json';
 import unitsImage from '../../assets/units.webp';
-import { createEffectTextures, type EffectTextures } from '../entities/Effects';
-
-type Frames = Texture[];
-export type UnitFrames = { idle: Frames; run: Frames; attack: Frames; cheer: Frames; fall: Frames };
-
-export type GameSprites = {
-  knight: UnitFrames;
-  skeleton: UnitFrames;
-  boss: { idle: Frames; attack: Frames; death: Frames };
-  princess: { run: Frames; cheer: Frames };
-  castle: Texture;
-  trees: Texture[];
-  obstacle: Texture;
-  shadow: Texture;
-  effects: EffectTextures;
-};
+import { createEffectTextures } from '../entities/Effects';
 
 /** Both atlases are created by "npm run sprites" and embedded into the build. */
-export async function loadSprites(renderer: Renderer): Promise<GameSprites> {
+export async function loadSprites(renderer) {
   const [units, scenery] = await Promise.all([
     loadAtlas(unitsImage, unitsData),
     loadAtlas(sceneryImage, sceneryData),
@@ -56,20 +41,20 @@ export async function loadSprites(renderer: Renderer): Promise<GameSprites> {
 }
 
 /** Picks the frame of a looped animation. The offset is a share of the loop. */
-export function loopFrame(frames: Frames, time: number, fps: number, offset = 0): Texture {
+export function loopFrame(frames, time, fps, offset = 0) {
   return frames[Math.floor(time * fps + offset * frames.length) % frames.length];
 }
 
-async function loadAtlas(url: string, data: unknown): Promise<Spritesheet> {
+async function loadAtlas(url, data) {
   const image = new Image();
   image.src = url;
   await image.decode();
-  const sheet = new Spritesheet(Texture.from(image), data as SpritesheetData);
+  const sheet = new Spritesheet(Texture.from(image), data);
   await sheet.parse();
   return sheet;
 }
 
-function createShadow(renderer: Renderer): Texture {
+function createShadow(renderer) {
   const graphics = new Graphics().ellipse(0, 0, 50, 24).fill({ color: '#1c2440', alpha: 0.28 });
   const texture = renderer.generateTexture({ target: graphics, resolution: 1, antialias: true });
   graphics.destroy();

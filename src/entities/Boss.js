@@ -1,10 +1,9 @@
-import { Graphics, type Texture } from 'pixi.js';
+import { Graphics } from 'pixi.js';
 import { config } from '../config';
 import { scaleAt, screenX, screenY } from '../utils/perspective';
 import { sound } from '../utils/sound';
-import { type GameSprites, loopFrame } from '../utils/sprites';
-import { Actor, type Layers } from './Actor';
-import type { Crowd } from './Crowd';
+import { loopFrame } from '../utils/sprites';
+import { Actor } from './Actor';
 
 const REACH = 90;
 const DEATH_TIME = 0.6;
@@ -15,30 +14,29 @@ const HIT_FRAME = 5;
 
 export class Boss {
   health = config.boss.health;
-  private z = config.boss.z;
-  private time = 0;
-  private swingTimer = 0;
-  private deathTime = 0;
-  private fighting = false;
-  private readonly actor: Actor;
-  private readonly frames: GameSprites['boss'];
-  private readonly bar = new Graphics();
+  z = config.boss.z;
+  time = 0;
+  swingTimer = 0;
+  deathTime = 0;
+  fighting = false;
+  bar = new Graphics();
 
-  constructor(sprites: GameSprites, private readonly layers: Layers) {
+  constructor(sprites, layers) {
+    this.layers = layers;
     this.frames = sprites.boss;
     this.actor = new Actor(this.frames.idle[0], sprites.shadow, layers, 2);
     layers.overlay.addChild(this.bar);
   }
 
-  get defeated(): boolean {
+  get defeated() {
     return this.health <= 0;
   }
 
-  meets(crowd: Crowd): boolean {
+  meets(crowd) {
     return this.z < crowd.radius + REACH;
   }
 
-  fight(dt: number, crowd: Crowd): void {
+  fight(dt, crowd) {
     const { knightDamage, maxAttackers, swingInterval, swingKills } = config.boss;
     if (!this.fighting) sound.play('roar');
     this.fighting = true;
@@ -58,7 +56,7 @@ export class Boss {
     if (this.defeated) this.die();
   }
 
-  update(dt: number, distance: number): void {
+  update(dt, distance) {
     this.time += dt;
     this.z -= distance;
     if (this.defeated) this.deathTime += dt;
@@ -71,7 +69,7 @@ export class Boss {
     this.drawBar(scaleAt(this.z));
   }
 
-  private showSlam(kills: number): void {
+  showSlam(kills) {
     const { effects } = this.layers;
     const z = this.z - REACH;
     effects.shake(config.shake.slam);
@@ -79,14 +77,15 @@ export class Boss {
       count: 14,
       colors: [config.colors.dust],
       speed: 420,
-      size: 2.2,
+      size: 3,
       life: 0.4,
+      shape: 'puff',
     });
     effects.popup(`−${kills}`, 150, z, 130, config.colors.gateBad, 70);
     sound.play('slam');
   }
 
-  private die(): void {
+  die() {
     const { effects } = this.layers;
     this.actor.sprite.tint = '#ffffff';
     effects.shake(config.shake.bossDeath);
@@ -101,7 +100,7 @@ export class Boss {
     sound.play('bossDie');
   }
 
-  private currentFrame(): Texture {
+  currentFrame() {
     const { idle, attack, death } = this.frames;
     if (this.defeated) {
       const index = Math.floor((this.deathTime / DEATH_TIME) * death.length);
@@ -113,7 +112,7 @@ export class Boss {
     return attack[(Math.floor(progress * attack.length) + HIT_FRAME) % attack.length];
   }
 
-  private drawBar(scale: number): void {
+  drawBar(scale) {
     this.bar.visible = this.z < 1400 && !this.defeated;
     if (!this.bar.visible) return;
     const { barWidth: width, health } = config.boss;

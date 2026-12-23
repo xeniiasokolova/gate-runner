@@ -27,8 +27,6 @@ const effects = {
   win: [win],
 };
 
-export type SoundName = keyof typeof effects;
-
 // The file repeats its beginning at the end. Looping inside of it avoids
 // the short silence that MP3 encoders add to the edges.
 const LOOP_START = 0.1;
@@ -36,15 +34,15 @@ const LOOP_LENGTH = 41.7959;
 const MIN_REPEAT_INTERVAL = 0.06;
 
 class Sound {
-  private context: AudioContext | null = null;
-  private readonly buffers = new Map<string, AudioBuffer>();
-  private readonly lastPlayed = new Map<SoundName, number>();
-  private musicWanted = false;
-  private musicSource: AudioBufferSourceNode | null = null;
-  private musicGain: GainNode | null = null;
+  context = null;
+  buffers = new Map();
+  lastPlayed = new Map();
+  musicWanted = false;
+  musicSource = null;
+  musicGain = null;
 
   /** Decodes everything in advance. The game does not have to wait for it. */
-  async load(): Promise<void> {
+  async load() {
     const decoder = new OfflineAudioContext(1, 1, 44100);
     await Promise.all(
       [music, ...Object.values(effects).flat()].map(async (url) => {
@@ -55,7 +53,7 @@ class Sound {
   }
 
   /** Browsers allow sound only after a touch, so this is called on each one. */
-  unlock(): void {
+  unlock() {
     if (!this.context) {
       this.context = new AudioContext();
       if (this.musicWanted) this.startMusic();
@@ -63,12 +61,12 @@ class Sound {
     if (this.context.state !== 'running') void this.context.resume();
   }
 
-  setPaused(paused: boolean): void {
+  setPaused(paused) {
     if (paused) void this.context?.suspend();
     else void this.context?.resume();
   }
 
-  play(name: SoundName): void {
+  play(name) {
     const { context } = this;
     if (context?.state !== 'running') return;
     const now = context.currentTime;
@@ -86,7 +84,7 @@ class Sound {
     source.start();
   }
 
-  startMusic(): void {
+  startMusic() {
     this.musicWanted = true;
     const buffer = this.buffers.get(music);
     if (!this.context || !buffer || this.musicSource) return;
@@ -101,7 +99,7 @@ class Sound {
     this.musicSource.start(0, LOOP_START);
   }
 
-  stopMusic(fadeTime = 0.4): void {
+  stopMusic(fadeTime = 0.4) {
     this.musicWanted = false;
     if (!this.context || !this.musicSource || !this.musicGain) return;
     const end = this.context.currentTime + fadeTime;
@@ -113,12 +111,12 @@ class Sound {
 }
 
 /** In the build the files are embedded as data URLs and need no requests. */
-async function fetchData(url: string): Promise<string | ArrayBuffer> {
+async function fetchData(url) {
   if (url.startsWith('data:')) return url.slice(url.indexOf(',') + 1);
   return (await fetch(url)).arrayBuffer();
 }
 
-function toArrayBuffer(data: string | ArrayBuffer): ArrayBuffer {
+function toArrayBuffer(data) {
   if (typeof data !== 'string') return data;
   return Uint8Array.from(atob(data), (char) => char.charCodeAt(0)).buffer;
 }
