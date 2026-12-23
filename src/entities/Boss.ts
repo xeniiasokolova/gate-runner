@@ -1,6 +1,7 @@
 import { Graphics, type Texture } from 'pixi.js';
 import { config } from '../config';
 import { scaleAt, screenX, screenY } from '../utils/perspective';
+import { sound } from '../utils/sound';
 import { type GameSprites, loopFrame } from '../utils/sprites';
 import { Actor, type Layers } from './Actor';
 import type { Crowd } from './Crowd';
@@ -23,7 +24,7 @@ export class Boss {
   private readonly frames: GameSprites['boss'];
   private readonly bar = new Graphics();
 
-  constructor(sprites: GameSprites, layers: Layers) {
+  constructor(sprites: GameSprites, private readonly layers: Layers) {
     this.frames = sprites.boss;
     this.actor = new Actor(this.frames.idle[0], sprites.shadow, layers, 2);
     layers.overlay.addChild(this.bar);
@@ -39,6 +40,7 @@ export class Boss {
 
   fight(dt: number, crowd: Crowd): void {
     const { knightDamage, maxAttackers, swingInterval, swingKills } = config.boss;
+    if (!this.fighting) sound.play('roar');
     this.fighting = true;
     crowd.moveToCenter();
     // As the front line thins out, the others step up to the boss.
@@ -49,7 +51,11 @@ export class Boss {
     if (this.swingTimer >= swingInterval && !this.defeated) {
       this.swingTimer -= swingInterval;
       crowd.lose(swingKills);
+      this.showSlam(swingKills);
     }
+    // Every hit of the crowd is marked with a short red flash.
+    this.actor.sprite.tint = Math.sin(this.time * 26) > 0.5 ? '#ffb3a6' : '#ffffff';
+    if (this.defeated) this.die();
   }
 
   update(dt: number, distance: number): void {
@@ -63,6 +69,36 @@ export class Boss {
     this.actor.sprite.texture = this.currentFrame();
     this.actor.place(0, this.z);
     this.drawBar(scaleAt(this.z));
+  }
+
+  private showSlam(kills: number): void {
+    const { effects } = this.layers;
+    const z = this.z - REACH;
+    effects.shake(config.shake.slam);
+    effects.burst(0, z, 10, {
+      count: 14,
+      colors: [config.colors.dust],
+      speed: 420,
+      size: 2.2,
+      life: 0.4,
+    });
+    effects.popup(`−${kills}`, 150, z, 130, config.colors.gateBad, 70);
+    sound.play('slam');
+  }
+
+  private die(): void {
+    const { effects } = this.layers;
+    this.actor.sprite.tint = '#ffffff';
+    effects.shake(config.shake.bossDeath);
+    effects.burst(0, this.z, 170, {
+      count: 40,
+      colors: [config.colors.spark, config.colors.bone, config.colors.gateBad],
+      speed: 760,
+      size: 1.6,
+      life: 0.7,
+      gravity: 700,
+    });
+    sound.play('bossDie');
   }
 
   private currentFrame(): Texture {

@@ -3,6 +3,7 @@ import { config } from '../config';
 import { closeGaps, formationRadius, formationSlot } from '../utils/formation';
 import { createLabel } from '../utils/label';
 import { screenX, screenY } from '../utils/perspective';
+import { sound } from '../utils/sound';
 import type { GameSprites } from '../utils/sprites';
 import type { Layers } from './Actor';
 import type { Obstacle } from './Obstacle';
@@ -87,6 +88,8 @@ export class Crowd {
       hits++;
     }
     if (hits === 0) return;
+    sound.play('spikes');
+    this.layers.effects.shake(config.shake.spikes);
     // Closing the gaps right away would pull the survivors into the obstacle.
     this.reformTimer = REFORM_DELAY;
     const everyone = this.knights.length === 0;
@@ -121,6 +124,7 @@ export class Crowd {
       knight.animate(action, this.time);
     });
     this.fallen.update(dt, distance);
+    if (action === 'run') this.layers.effects.dust(dt, this.x, this.radius);
 
     // The count no longer matters after the victory and would cover the princess.
     this.label.visible = this.count > 0 && action !== 'cheer';
@@ -147,6 +151,13 @@ export class Crowd {
   private drop(index: number): void {
     const [knight] = this.knights.splice(index, 1);
     this.fallen.add(knight);
+    this.layers.effects.burst(knight.x, knight.z, 50, {
+      count: 5,
+      colors: [config.colors.spark, config.colors.text],
+      speed: 320,
+      size: 0.8,
+      life: 0.3,
+    });
   }
 
   private showCount(): void {

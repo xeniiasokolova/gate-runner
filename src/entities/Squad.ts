@@ -3,6 +3,7 @@ import { config, type SquadConfig } from '../config';
 import { closeGaps, formationRadius, formationSlot } from '../utils/formation';
 import { createLabel } from '../utils/label';
 import { screenX, screenY } from '../utils/perspective';
+import { sound } from '../utils/sound';
 import type { GameSprites } from '../utils/sprites';
 import type { Layers } from './Actor';
 import type { Crowd } from './Crowd';
@@ -19,7 +20,7 @@ export class Squad {
   private readonly fallen = new FallenUnits();
   private readonly label: Text;
 
-  constructor(data: SquadConfig, sprites: GameSprites, layers: Layers) {
+  constructor(data: SquadConfig, sprites: GameSprites, private readonly layers: Layers) {
     this.z = data.z;
     for (let i = 0; i < data.count; i++) {
       const slot = formationSlot(i, config.squadSpacing);
@@ -93,6 +94,15 @@ export class Squad {
     });
     const [unit] = this.units.splice(front, 1);
     this.fallen.add(unit);
+    this.layers.effects.burst(unit.x, unit.z, 45, {
+      count: 6,
+      colors: [config.colors.bone],
+      speed: 380,
+      size: 0.7,
+      gravity: 900,
+      lift: -160,
+    });
+    sound.play('clash');
     this.label.text = String(this.units.length);
   }
 }

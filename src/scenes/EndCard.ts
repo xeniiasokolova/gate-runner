@@ -1,6 +1,7 @@
 import { Container, Graphics, Rectangle } from 'pixi.js';
 import { config } from '../config';
 import { createLabel } from '../utils/label';
+import { sound } from '../utils/sound';
 import { openStore } from '../utils/store';
 import type { GameResult } from './GameScene';
 
@@ -58,6 +59,9 @@ export class EndCard {
   private makeTappable(target: Container, onTap: () => void): void {
     target.eventMode = 'static';
     target.cursor = 'pointer';
-    target.on('pointertap', onTap);
+    target.on('pointertap', () => {
+      sound.play('click');
+      onTap();
+    });
   }
 }

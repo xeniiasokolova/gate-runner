@@ -4,6 +4,7 @@ import { EndCard } from './scenes/EndCard';
 import { GameScene, type GameResult } from './scenes/GameScene';
 import { setupDrag } from './utils/drag';
 import { setupLayout } from './utils/layout';
+import { sound } from './utils/sound';
 import { loadSprites } from './utils/sprites';
 
 async function start(): Promise<void> {
@@ -26,6 +27,7 @@ async function start(): Promise<void> {
   app.stage.addChild(root);
   setupLayout(app, root);
 
+  void sound.load();
   const sprites = await loadSprites(app.renderer);
   let game: GameScene;
   let endCard: EndCard | null = null;
@@ -51,6 +53,11 @@ async function start(): Promise<void> {
     onDrag: (deltaX) => game.drag(deltaX),
   });
 
+  // Phones allow sound only when the finger is lifted, computers on press.
+  for (const event of ['pointerdown', 'pointerup']) {
+    window.addEventListener(event, () => sound.unlock());
+  }
+
   app.ticker.add((ticker) => {
     const dt = ticker.deltaMS / 1000;
     game.update(dt);
@@ -58,6 +65,7 @@ async function start(): Promise<void> {
   });
 
   document.addEventListener('visibilitychange', () => {
+    sound.setPaused(document.hidden);
     if (document.hidden) app.ticker.stop();
     else app.ticker.start();
   });

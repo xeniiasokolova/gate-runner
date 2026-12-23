@@ -4,12 +4,14 @@ import type { Layers } from '../entities/Actor';
 import { Boss } from '../entities/Boss';
 import { Castle } from '../entities/Castle';
 import { Crowd } from '../entities/Crowd';
-import { applyEffect, GatePair } from '../entities/GatePair';
+import { Effects } from '../entities/Effects';
+import { applyEffect, effectText, GatePair, isBad } from '../entities/GatePair';
 import { Obstacle } from '../entities/Obstacle';
 import { Road, Trees } from '../entities/Road';
 import { Squad } from '../entities/Squad';
 import type { UnitAction } from '../entities/Unit';
 import { createLabel } from '../utils/label';
+import { sound } from '../utils/sound';
 import type { GameSprites } from '../utils/sprites';
 
 export type GameResult = 'win' | 'lose';
@@ -30,6 +32,7 @@ export class GameScene {
   state: State = 'ready';
   travelled = 0;
 
+  private readonly effects: Effects;
   private readonly road = new Road();
   private readonly trees: Trees;
   private readonly castle: Castle;
@@ -46,13 +49,21 @@ export class GameScene {
     sprites: GameSprites,
     private readonly onEnd: (result: GameResult) => void,
   ) {
+    this.effects = new Effects(sprites.effects);
     const layers: Layers = {
       shadows: new Container(),
       // Objects on the road, drawn from far to near.
       world: new Container({ sortableChildren: true }),
       overlay: new Container(),
+      effects: this.effects,
     };
-    this.view.addChild(this.road.view, layers.shadows, layers.world, layers.overlay);
+    this.view.addChild(
+      this.road.view,
+      layers.shadows,
+      layers.world,
+      this.effects.view,
+      layers.overlay,
+    );
 
     this.trees = new Trees(sprites, layers);
     this.castle = new Castle(sprites, layers);
@@ -73,6 +84,7 @@ export class GameScene {
     if (this.state !== 'ready') return;
     this.state = 'running';
     this.hint.visible = false;
+    sound.startMusic();
   }
 
   drag(deltaX: number): void {
@@ -94,6 +106,10 @@ export class GameScene {
 
     this.updateState(dt);
     for (const gate of this.gates) gate.update(this.travelled, dt);
+
+    this.effects.update(dt);
+    const { x, y } = this.effects.shakeOffset;
+    this.view.position.set(x, y);
 
     this.hint.x = config.design.width / 2 + Math.sin(this.time * 4) * 40;
   }
@@ -131,7 +147,7 @@ export class GameScene {
   private checkRoad(): void {
     for (const gate of this.gates) {
       if (!gate.isReached(this.travelled)) continue;
-      this.crowd.applyGate(applyEffect(this.crowd.count, gate.pass(this.crowd.x)));
+      this.passGate(gate);
     }
     for (const obstacle of this.obstacles) this.crowd.collide(obstacle);
 
@@ -139,8 +155,30 @@ export class GameScene {
     else if (this.boss.meets(this.crowd)) this.state = 'bossFight';
   }
 
+  private passGate(gate: GatePair): void {
+    const effect = gate.pass(this.crowd.x);
+    this.crowd.applyGate(applyEffect(this.crowd.count, effect));
+
+    const bad = isBad(effect);
+    const { gateBad, gateGood, text } = config.colors;
+    const color = bad ? gateBad : gateGood;
+    this.effects.popup(effectText(effect), this.crowd.x, 0, 330, color, 120);
+    this.effects.burst(this.crowd.x, 0, 90, {
+      count: 24,
+      colors: [color, text],
+      speed: 620,
+      size: 1.2,
+      life: 0.5,
+    });
+    if (bad) this.effects.shake(config.shake.badGate);
+    sound.play(bad ? 'gateBad' : 'gateGood');
+  }
+
   private finish(result: GameResult): void {
     this.state = result;
+    sound.stopMusic();
+    sound.play(result);
+    if (result === 'win') this.effects.confetti(config.endCard.delayWin);
     this.endTimer = result === 'win' ? config.endCard.delayWin : config.endCard.delayLose;
   }
 

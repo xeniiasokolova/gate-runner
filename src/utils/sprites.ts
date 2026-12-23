@@ -3,6 +3,7 @@ import sceneryData from '../../assets/scenery.json';
 import sceneryImage from '../../assets/scenery.webp';
 import unitsData from '../../assets/units.json';
 import unitsImage from '../../assets/units.webp';
+import { createEffectTextures, type EffectTextures } from '../entities/Effects';
 
 type Frames = Texture[];
 export type UnitFrames = { idle: Frames; run: Frames; attack: Frames; cheer: Frames; fall: Frames };
@@ -16,6 +17,7 @@ export type GameSprites = {
   trees: Texture[];
   obstacle: Texture;
   shadow: Texture;
+  effects: EffectTextures;
 };
 
 /** Both atlases are created by "npm run sprites" and embedded into the build. */
@@ -49,6 +51,7 @@ export async function loadSprites(renderer: Renderer): Promise<GameSprites> {
     trees: [scenery.textures.treeA, scenery.textures.treeB],
     obstacle: scenery.textures.obstacle,
     shadow: createShadow(renderer),
+    effects: createEffectTextures(renderer),
   };
 }
 

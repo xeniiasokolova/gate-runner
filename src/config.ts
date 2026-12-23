@@ -48,6 +48,13 @@ export const config = {
     ctaButton: '#35c759',
     ctaButtonEdge: '#1f8f3b',
     overlay: '#10162e',
+    gatePost: '#eef1f8',
+    gatePostShade: '#c3cbdc',
+    gold: '#ffc93c',
+    dust: '#fff3d6',
+    spark: '#ffe27a',
+    bone: '#f3ead2',
+    confetti: ['#ff5d8f', '#ffc93c', '#4cc9f0', '#80ed99', '#ffffff'],
     text: '#ffffff',
     textOutline: '#1c2440',
   },
@@ -87,6 +94,25 @@ export const config = {
     formationSpeed: 9,
   },
 
+  sound: {
+    music: 0.35,
+    effects: {
+      bossDie: 0.9,
+      clash: 0.4,
+      click: 0.6,
+      gateBad: 0.7,
+      gateGood: 0.7,
+      lose: 0.8,
+      roar: 0.9,
+      slam: 0.8,
+      spikes: 0.7,
+      win: 0.9,
+    },
+  },
+
+  // Strength of the camera shake in pixels.
+  shake: { badGate: 8, spikes: 10, slam: 16, bossDeath: 26 },
+
   input: {
     // Crowd shift per unit of finger movement.
     sensitivity: 1.2,
@@ -99,7 +125,7 @@ export const config = {
 
   fight: {
     // How tightly both sides squeeze together, 0 keeps the running formation.
-    squeeze: 0.26,
+    squeeze: 0.35,
     // How far a fighter jumps at the enemy with each strike.
     lunge: 22,
     // How quickly the squeeze builds up and how slowly it is released.

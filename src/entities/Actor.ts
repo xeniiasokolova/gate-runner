@@ -1,8 +1,14 @@
 import { type Container, Sprite, type Texture } from 'pixi.js';
+import type { Effects } from './Effects';
 import { scaleAt, screenX, screenY } from '../utils/perspective';
 
 /** Shadows lie on the ground, so they are drawn below everything in the world. */
-export type Layers = { world: Container; shadows: Container; overlay: Container };
+export type Layers = {
+  world: Container;
+  shadows: Container;
+  overlay: Container;
+  effects: Effects;
+};
 
 type Pose = { jump?: number; rotation?: number; scale?: number };
 
