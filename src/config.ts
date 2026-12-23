@@ -97,6 +97,16 @@ export const config = {
   squadSpacing: 24,
   squadKillsPerSecond: 10,
 
+  fight: {
+    // How tightly both sides squeeze together, 0 keeps the running formation.
+    squeeze: 0.26,
+    // How far a fighter jumps at the enemy with each strike.
+    lunge: 22,
+    // How quickly the squeeze builds up and how slowly it is released.
+    squeezeSpeed: 5,
+    releaseSpeed: 3,
+  },
+
   boss: {
     z: 14100,
     health: 75,

@@ -1,3 +1,4 @@
+import { config } from '../config';
 import { loopFrame, type UnitFrames } from '../utils/sprites';
 import type { Texture } from 'pixi.js';
 import { Actor, type Layers } from './Actor';
@@ -16,6 +17,8 @@ export class Unit {
   readonly phase = Math.random();
   /** Place in the formation. */
   slot = 0;
+  /** Direction of the attack: 1 is away from the camera, -1 is towards it. */
+  facing: 1 | -1 = 1;
   /** Grows from 0 to 1 when the unit appears. */
   size = 0;
 
@@ -32,7 +35,10 @@ export class Unit {
   animate(action: UnitAction, time: number): void {
     this.actor.sprite.texture = loopFrame(this.frames[action], time, FPS[action], this.phase);
     const jump = action === 'cheer' ? Math.abs(Math.sin(time * 7 + this.phase * Math.PI)) * 26 : 0;
-    this.actor.place(this.x, this.z, { jump, scale: this.size });
+    // Short lunges at different moments make the fight look alive.
+    const strike = Math.max(0, Math.sin((time * 1.75 + this.phase) * Math.PI * 2));
+    const lunge = action === 'attack' ? strike * config.fight.lunge * this.facing : 0;
+    this.actor.place(this.x, this.z + lunge, { jump, scale: this.size });
   }
 
   startFall(): void {

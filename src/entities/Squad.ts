@@ -1,6 +1,6 @@
 import type { Text } from 'pixi.js';
 import { config, type SquadConfig } from '../config';
-import { formationRadius, formationSlot } from '../utils/formation';
+import { closeGaps, formationRadius, formationSlot } from '../utils/formation';
 import { createLabel } from '../utils/label';
 import { screenX, screenY } from '../utils/perspective';
 import type { GameSprites } from '../utils/sprites';
@@ -25,6 +25,8 @@ export class Squad {
       const slot = formationSlot(i, config.squadSpacing);
       const unit = new Unit(sprites.skeleton, sprites.shadow, layers, slot.x, this.z + slot.z);
       unit.size = 1;
+      unit.slot = i;
+      unit.facing = -1;
       this.units.push(unit);
     }
     this.label = createLabel(String(this.units.length), 58);
@@ -61,12 +63,14 @@ export class Squad {
     this.z -= distance;
     const visible = this.z < config.camera.drawDistance;
     const t = 1 - Math.exp(-9 * dt);
+    const tightness = this.fighting ? 1 - config.fight.squeeze : 1;
+    closeGaps(this.units);
 
-    this.units.forEach((unit, i) => {
-      const slot = formationSlot(i, config.squadSpacing);
+    this.units.forEach((unit) => {
+      const slot = formationSlot(unit.slot, config.squadSpacing);
       unit.z -= distance;
-      unit.x += (this.x + slot.x - unit.x) * t;
-      unit.z += (this.z + slot.z - unit.z) * t;
+      unit.x += (this.x + slot.x * tightness - unit.x) * t;
+      unit.z += (this.z + slot.z * tightness - unit.z) * t;
       unit.actor.visible = visible;
       if (visible) unit.animate(this.fighting ? 'attack' : 'idle', this.time);
     });

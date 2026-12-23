@@ -1,6 +1,6 @@
 import type { Text } from 'pixi.js';
 import { config } from '../config';
-import { formationRadius, formationSlot } from '../utils/formation';
+import { closeGaps, formationRadius, formationSlot } from '../utils/formation';
 import { createLabel } from '../utils/label';
 import { screenX, screenY } from '../utils/perspective';
 import type { GameSprites } from '../utils/sprites';
@@ -21,6 +21,8 @@ export class Crowd {
   private targetX = 0;
   private time = 0;
   private reformTimer = 0;
+  /** Grows from 0 to 1 in a fight, when the crowd presses against the enemy. */
+  private pressure = 0;
   /** 0 keeps the count above the crowd, 1 moves it below. */
   private labelShift = 0;
   private knights: Unit[] = [];
@@ -54,6 +56,7 @@ export class Crowd {
       this.lose(this.count - newCount);
       return;
     }
+    closeGaps(this.knights);
     this.count = newCount;
     const visible = Math.min(newCount, config.crowd.maxVisible);
     while (this.knights.length < visible) {
@@ -99,13 +102,21 @@ export class Crowd {
     const edge = config.road.halfWidth - 20;
 
     this.reformTimer -= dt;
+    if (this.reformTimer <= 0) closeGaps(this.knights);
 
-    this.knights.forEach((knight, i) => {
-      if (this.reformTimer <= 0) knight.slot = i;
+    const { squeeze, squeezeSpeed, releaseSpeed } = config.fight;
+    const fighting = action === 'attack';
+    const pressureSpeed = fighting ? squeezeSpeed : releaseSpeed;
+    this.pressure += ((fighting ? 1 : 0) - this.pressure) * (1 - Math.exp(-pressureSpeed * dt));
+    const tightness = 1 - squeeze * this.pressure;
+    // The front line holds its place while the back rows push up to it.
+    const push = this.radius * squeeze * this.pressure;
+
+    this.knights.forEach((knight) => {
       const slot = formationSlot(knight.slot, spacing);
-      const slotX = Math.min(edge, Math.max(-edge, this.x + slot.x));
+      const slotX = Math.min(edge, Math.max(-edge, this.x + slot.x * tightness));
       knight.x += (slotX - knight.x) * t;
-      knight.z += (this.forward + slot.z - knight.z) * t;
+      knight.z += (this.forward + push + slot.z * tightness - knight.z) * t;
       knight.size = Math.min(1, knight.size + dt * 5);
       knight.animate(action, this.time);
     });
@@ -114,7 +125,7 @@ export class Crowd {
     // The count no longer matters after the victory and would cover the princess.
     this.label.visible = this.count > 0 && action !== 'cheer';
     // In a fight the count goes below the crowd and does not cover the enemy.
-    const shift = action === 'attack' ? 1 : 0;
+    const shift = fighting ? 1 : 0;
     this.labelShift += (shift - this.labelShift) * (1 - Math.exp(-10 * dt));
     const above = screenY(this.forward + this.radius) - 120;
     const below = screenY(this.forward - this.radius) + 60;

@@ -12,3 +12,18 @@ export function formationSlot(index: number, spacing: number): { x: number; z: n
 export function formationRadius(count: number, spacing: number): number {
   return spacing * Math.sqrt(count);
 }
+
+/**
+ * Fills the places of the lost units with the outermost ones.
+ * Everyone else stays where they are, so the group shrinks calmly.
+ */
+export function closeGaps(units: { slot: number }[]): void {
+  const taken = new Set(units.map((unit) => unit.slot));
+  let free = 0;
+  for (const unit of units) {
+    if (unit.slot < units.length) continue;
+    while (taken.has(free)) free++;
+    unit.slot = free;
+    taken.add(free);
+  }
+}
